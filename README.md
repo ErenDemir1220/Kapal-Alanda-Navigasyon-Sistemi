@@ -1,109 +1,54 @@
-# 🏢 Afet Durumlarında Konuma Dayalı Acil Çıkış Yönlendirme Sistemi (TÜBİTAK 2209-A)
+# Afet Durumlarında Konuma Dayalı Acil Çıkış Yönlendirme Sistemi (TÜBİTAK 2209-A)
 
-![Flutter](https://img.shields.io/badge/Flutter-3.0%2B-02569B?logo=flutter&logoColor=white)
-![Dart](https://img.shields.io/badge/Dart-3.0-0175C2?logo=dart&logoColor=white)
-![TÜBİTAK 2209-A](https://img.shields.io/badge/T%C3%9CB%C4%B0TAK-2209--A-red)
-![Biruni Üniversitesi](https://img.shields.io/badge/Biruni-%C3%9Cniversitesi-navy)
-![License](https://img.shields.io/badge/License-MIT-purple)
+Bu proje, Biruni Üniversitesi bünyesinde TÜBİTAK 2209-A Lisans Araştırma Projeleri Destekleme Programı kapsamında geliştirilmiştir.
 
-> **TÜBİTAK 2209-A Üniversitesi Öğrencileri Araştırma Projesi** kapsamında Biruni Üniversitesi bünyesinde geliştirilen bu proje; afet durumlarında veya karmaşık bina yapılarında kullanıcıların bulundukları konuma göre en kısa ve güvenli acil çıkış rotasını çok katlı harita üzerinde dinamik olarak çizen mobil karar destek ve navigasyon sistemidir.
-
----
-
-## 👨‍🏫 Proje Künyesi
-
-- **Destekleyen Kurum**: TÜBİTAK (2209-A Programı)
-- **Üniversite**: Biruni Üniversitesi
 - **Danışman**: Arş. Gör. Hazal Nur Marim Akpınar
 - **Geliştirici**: Eren Demir
 
----
+## Proje Hakkında
 
-## 🌟 Öne Çıkan Özellikler
+Karmaşık binalarda veya yangın/deprem gibi afet durumlarında kullanıcıların bulundukları konuma göre en kısa ve güvenli acil çıkış rotasını hesaplayan çok katlı iç mekân (indoor) navigasyon sistemidir.
 
-- 🚨 **Afet Anı Acil Çıkış Yönlendirmesi**: Yangın, deprem veya acil durumlarda en yakın güvenli çıkış kapısını tespit eder.
-- 🧮 **Çok Katlı Dijkstra Rota Algoritması**: Katlar, koridorlar ve merdiven geçişlerini içeren çizge (graph) veri yapısı üzerinde en kısa ve engelsiz yolu milisaniyeler içinde hesaplar.
-- 🎨 **Flutter CustomPainter Kat Planı Görselleştirme**: Kat krokileri üzerinde kullanıcı konumunu, merdiven geçişlerini ve acil çıkış rotasını yüksek performansla çizer.
-- 📐 **HTML5 Canvas İnteraktif Kalibrasyon Araçları**: Bina krokilerini web tarayıcısı üzerinden sürükle-bırak noktalarla işaretleme, kalibre etme ve merdiven bağlantılarını JSON olarak dışa aktarma araçları.
-- 📄 **Akademik Dokümantasyon & LaTeX Raporu**: Projenin tüm teorik, metodolojik ve deneysel sonuçlarını içeren tam kapsamlı sonuç raporu (`SONUC_RAPORU.tex`).
+## Bileşenler
 
----
+### 1. Flutter Mobil Uygulaması (`acil_cikis_app/`)
+- **Dijkstra Algoritması**: Katlar, koridorlar ve merdivenler arası çok katlı yol bulma algoritması (`pathfinding_service.dart`).
+- **CustomPainter Çizim**: Kat planları üzerinde canlı düğüm, merdiven ve rota çizimi (`floor_plan_painter.dart`).
+- **Kat & Bina Modelleri**: `building.dart`, `floor.dart`, `node.dart`, `edge.dart`.
 
-## 🏗️ Sistem Mimarisi ve Çalışma Akışı
+### 2. Kalibrasyon ve İşaretleme Araçları (`araclar/`)
+- `kalibrasyon.html`: Kat krokisi üzerine düğüm (node) noktalarını sürükleyerek yerleştirme ve kalibre etme aracı.
+- `merdiven_baglanti_araci.html`: Katlar arası merdiven geçişlerini tanımlama aracı.
+- Araçlar üzerinden üretilen JSON verileri `acil_cikis_app/assets/data/` klasörüne aktarılarak harita veritabanını oluşturur.
 
-```text
-[ İnteraktif HTML5 Kalibrasyon Aracı ]
-                 │ (Kat krokisi üzerinde düğüm & merdiven haritalama)
-                 ▼
-     [ JSON Bina Veri Tabanı ] (Zemin Kat, 1. Kat, Merdiven Bağlantıları)
-                 │
-                 ▼
-      [ Flutter Mobil Uygulaması ]
-                 │
-                 ├──> [ Pathfinding Service ] (Dijkstra Algoritması)
-                 ├──> [ Positioning Service ] (Konum & Kat Tespiti)
-                 └──> [ FloorPlanPainter ]    (CustomPainter Rota Çizimi)
+### 3. Raporlama ve Dokümanlar (`SONUC_RAPORU`)
+- `SONUC_RAPORU.tex`: Projenin akademik sonuç raporu (LaTeX formatı).
+- `SONUC_RAPORU.md`: Raporun Markdown kopyası.
+
+## Proje Yapısı
+
+```
+Tubitak Projesi/
+├── acil_cikis_app/          # Flutter mobil uygulama
+│   ├── lib/                 # Dart kaynak kodları (models, screens, services, widgets)
+│   ├── assets/data/         # Kat planı düğüm ve merdiven JSON verileri
+│   └── assets/images/       # Kat harita krokileri
+├── araclar/                 # Web tabanlı harita kalibrasyon araçları
+├── kat_planlari/            # Orijinal mimari kat görselleri
+├── SONUC_RAPORU.tex         # TÜBİTAK LaTeX sonuç raporu
+└── SONUC_RAPORU.md          # TÜBİTAK Markdown sonuç raporu
 ```
 
----
+## Çalıştırma
 
-## 🛠️ Teknoloji Yığını
-
-| Bileşen | Teknoloji |
-|---|---|
-| **Mobil Uygulama** | Flutter (Dart), `CustomPainter`, `provider` |
-| **Algoritma** | Yönlü/Yönsüz Çizge Teorisi, Dijkstra En Kısa Yol Algoritması |
-| **Geliştirme Araçları** | HTML5 Canvas, JavaScript, CSS3 (Kalibrasyon & Haritalama) |
-| **Akademik Raporlama** | LaTeX, TeX Live, Markdown |
-
----
-
-## 🚀 Kurulum ve Çalıştırma
-
-### 1. Mobil Uygulamayı Çalıştırma (Flutter)
+### Mobil Uygulama
 
 ```bash
-# Mobil uygulama klasörüne gidin
 cd acil_cikis_app
-
-# Bağımlılıkları yükleyin
 flutter pub get
-
-# Uygulamayı cihazda veya emülatörde çalıştırın
 flutter run
 ```
 
-### 2. Kat Kalibrasyon ve İşaretleme Araçlarını Kullanma
+### Kalibrasyon Aracını Kullanma
 
-1. `araclar/kalibrasyon.html` dosyasını herhangi bir web tarayıcısında açın.
-2. Kat planı görselini yükleyin ve düğüm (node) noktalarını sürükleyerek yerleştirin.
-3. Merdiven ve geçiş bağlantılarını tanımlayın.
-4. **"📦 Tüm Katları Export Et"** butonuna basarak oluşturulan JSON dosyalarını indirin.
-5. İndirilen JSON verilerini `acil_cikis_app/assets/data/` klasörüne kopyalayın.
-
----
-
-## 📁 Proje Klasör Yapısı
-
-```text
-Tubitak Projesi/
-├── acil_cikis_app/          # Flutter mobil uygulama kaynak kodları
-│   ├── lib/                 # Dart kaynak kodu (screens, models, services, widgets)
-│   ├── assets/data/         # Kat planı düğüm ve merdiven verileri (JSON)
-│   ├── assets/images/       # Kat planı görselleri
-│   └── test/                # Yol bulma ve bağlantı unit testleri
-├── araclar/                 # Web tabanlı kat kalibrasyon ve çizge işaretleme araçları
-│   ├── kalibrasyon.html     # Kat planı düğüm kalibrasyon aracı
-│   ├── kroki_isaretleme_araci.html
-│   └── merdiven_baglanti_araci.html
-├── dokuman/                 # Proje belgeleri, içerik metinleri ve CV
-├── kat_planlari/            # Orijinal mimari kat planı görselleri
-├── SONUC_RAPORU.md          # Markdown formatlı proje sonuç raporu
-└── SONUC_RAPORU.tex         # LaTeX formatlı akademik TÜBİTAK sonuç raporu
-```
-
----
-
-## 📄 Lisans
-
-Bu proje akademik araştırma ve geliştirme amacıyla hazırlamıştır. **MIT** lisansı altındadır.
+`araclar/kalibrasyon.html` dosyasını tarayıcıda açıp kat kroki görselini yükleyebilir, noktaları kalibre edip "Tüm Katları Export Et" butonu ile JSON verilerini indirebilirsiniz.
