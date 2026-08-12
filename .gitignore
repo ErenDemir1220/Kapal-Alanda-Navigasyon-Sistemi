@@ -12,8 +12,15 @@ acil_cikis_app/.packages
 acil_cikis_app/.pub/
 acil_cikis_app/.pub-cache/
 
-# Python / temp
+# Non-code files, logs, temp and personal data
+*.docx
+*.pdf
+*.txt
+WhatsApp*
+dokuman/
+yedekler/
+temp_*
+
+# Python
 __pycache__/
 *.pyc
-temp_*.py
-temp_*.txt
