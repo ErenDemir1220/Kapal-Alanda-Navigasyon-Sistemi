@@ -1,0 +1,1964 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Node Kalibrasyon Aracı v4.0</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1a2e;
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+            user-select: none;
+        }
+
+        /* ═══ HEADER ═══ */
+        .header {
+            background: rgba(22, 33, 62, 0.98);
+            backdrop-filter: blur(10px);
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #00d4ff;
+            height: 48px;
+            z-index: 300;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 1.1rem;
+            background: linear-gradient(90deg, #00d4ff, #00ff88);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .header-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.3s;
+        }
+
+        .header-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .header-btn.undo {
+            background: rgba(255, 193, 7, 0.2);
+            border-color: #ffc107;
+            color: #ffc107;
+        }
+
+        .header-btn.undo:hover {
+            background: #ffc107;
+            color: #1a1a2e;
+        }
+
+        #currentMode {
+            font-size: 0.8rem;
+            color: #888;
+        }
+
+        /* ═══ LAYOUT ═══ */
+        .container {
+            display: flex;
+            height: calc(100vh - 48px);
+        }
+
+        /* ═══ TOOLBAR (SOL PANEL) ═══ */
+        .toolbar {
+            width: 240px;
+            background: rgba(22, 33, 62, 0.98);
+            border-right: 1px solid rgba(0, 212, 255, 0.3);
+            padding: 12px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+
+        .tool-section {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            padding: 10px;
+        }
+
+        .tool-section h3 {
+            font-size: 10px;
+            color: #888;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Kat Butonları */
+        .floor-selector {
+            display: flex;
+            gap: 6px;
+        }
+
+        .floor-btn {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #00d4ff;
+            background: transparent;
+            color: #00d4ff;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 11px;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        .floor-btn:hover {
+            background: rgba(0, 212, 255, 0.2);
+        }
+
+        .floor-btn.active {
+            background: #00d4ff;
+            color: #1a1a2e;
+        }
+
+        /* Görüntü Yükleme */
+        .upload-area {
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.8rem;
+            color: #888;
+        }
+
+        .upload-area:hover {
+            border-color: #00d4ff;
+            background: rgba(0, 212, 255, 0.1);
+            color: #00d4ff;
+        }
+
+        .upload-area input {
+            display: none;
+        }
+
+        .upload-area.loaded {
+            border-color: #43e97b;
+            color: #43e97b;
+        }
+
+        /* Tool Butonları */
+        .tool-btn {
+            width: 100%;
+            padding: 9px 10px;
+            border: 1px solid transparent;
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            text-align: left;
+            margin-bottom: 5px;
+            transition: all 0.3s;
+        }
+
+        .tool-btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+            transform: translateX(2px);
+        }
+
+        .tool-btn.active {
+            border-color: currentColor;
+            font-weight: bold;
+            box-shadow: 0 0 10px currentColor;
+        }
+
+        .tool-btn.room {
+            color: #764ba2;
+        }
+
+        .tool-btn.room.active {
+            background: rgba(118, 75, 162, 0.3);
+        }
+
+        .tool-btn.corridor {
+            color: #f5576c;
+        }
+
+        .tool-btn.corridor.active {
+            background: rgba(245, 87, 108, 0.3);
+        }
+
+        .tool-btn.stair {
+            color: #00f2fe;
+        }
+
+        .tool-btn.stair.active {
+            background: rgba(0, 242, 254, 0.3);
+        }
+
+        .tool-btn.exit {
+            color: #43e97b;
+        }
+
+        .tool-btn.exit.active {
+            background: rgba(67, 233, 123, 0.3);
+        }
+
+        .tool-btn.move {
+            color: #a8edea;
+        }
+
+        .tool-btn.move.active {
+            background: rgba(168, 237, 234, 0.2);
+        }
+
+        .tool-btn.connect {
+            color: #fee140;
+        }
+
+        .tool-btn.connect.active {
+            background: rgba(254, 225, 64, 0.2);
+        }
+
+        .tool-btn.delete-edge {
+            color: #ff9a9e;
+        }
+
+        .tool-btn.delete-edge.active {
+            background: rgba(255, 154, 158, 0.2);
+        }
+
+        .tool-btn.delete {
+            color: #ff4b2b;
+        }
+
+        .tool-btn.delete.active {
+            background: rgba(255, 75, 43, 0.2);
+        }
+
+        /* Action Butonları */
+        .action-btn {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid;
+            background: transparent;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: bold;
+            transition: all 0.3s;
+            margin-top: 4px;
+        }
+
+        .action-btn:hover {
+            filter: brightness(1.3);
+        }
+
+        .action-btn.export {
+            border-color: #43e97b;
+            color: #43e97b;
+        }
+
+        .action-btn.export:hover {
+            background: #43e97b;
+            color: #1a1a2e;
+        }
+
+        .action-btn.import {
+            border-color: #ffc107;
+            color: #ffc107;
+        }
+
+        .action-btn.import:hover {
+            background: #ffc107;
+            color: #1a1a2e;
+        }
+
+        .action-btn.reset {
+            border-color: #f5576c;
+            color: #f5576c;
+        }
+
+        .action-btn.reset:hover {
+            background: #f5576c;
+            color: #1a1a2e;
+        }
+
+        .action-btn.clear {
+            border-color: #888;
+            color: #888;
+        }
+
+        .action-btn.clear:hover {
+            background: #888;
+            color: #1a1a2e;
+        }
+
+        /* ═══ CANVAS ═══ */
+        .canvas-container {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            background: #0a0a15;
+        }
+
+        #main-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        #main-canvas.move-mode {
+            cursor: grab;
+        }
+
+        #main-canvas.move-mode:active {
+            cursor: grabbing;
+        }
+
+        /* ═══ SAĞ PANEL ═══ */
+        .info-panel {
+            width: 270px;
+            background: rgba(22, 33, 62, 0.98);
+            border-left: 1px solid rgba(0, 212, 255, 0.3);
+            padding: 12px;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+
+        .info-panel h3 {
+            font-size: 10px;
+            color: #888;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* İstatistikler */
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-card .number {
+            font-size: 1.4rem;
+            font-weight: bold;
+            background: linear-gradient(90deg, #00d4ff, #00ff88);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .stat-card .label {
+            font-size: 0.65rem;
+            color: #888;
+            margin-top: 2px;
+        }
+
+        /* Seçili Node Bilgisi */
+        .selected-info {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 12px;
+            border: 1px solid rgba(0, 212, 255, 0.2);
+        }
+
+        .selected-info .title {
+            color: #00d4ff;
+            font-weight: bold;
+            margin-bottom: 4px;
+            font-size: 12px;
+        }
+
+        .selected-info .data {
+            color: #fff;
+            font-family: 'Consolas', monospace;
+            line-height: 1.6;
+            font-size: 11px;
+        }
+
+        /* Node Listesi */
+        .node-list {
+            max-height: 220px;
+            overflow-y: auto;
+            margin-bottom: 12px;
+        }
+
+        .node-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 8px;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 5px;
+            margin-bottom: 4px;
+            font-size: 0.8rem;
+        }
+
+        .node-item .dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .node-item .dot.room {
+            background: #764ba2;
+        }
+
+        .node-item .dot.corridor {
+            background: #f5576c;
+        }
+
+        .node-item .dot.stair {
+            background: #00f2fe;
+        }
+
+        .node-item .dot.exit {
+            background: #43e97b;
+        }
+
+        .node-item input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 0.8rem;
+            min-width: 0;
+            outline: none;
+        }
+
+        .node-item input:focus {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            padding: 0 4px;
+        }
+
+        .node-item .delete-node-btn {
+            background: none;
+            border: none;
+            color: #ff4b2b;
+            cursor: pointer;
+            font-size: 1rem;
+            padding: 0 4px;
+            opacity: 0.5;
+            transition: opacity 0.2s;
+        }
+
+        .node-item .delete-node-btn:hover {
+            opacity: 1;
+        }
+
+        /* Merdiven Bağlantıları */
+        .stair-link {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 8px;
+            background: rgba(0, 242, 254, 0.08);
+            border: 1px solid rgba(0, 242, 254, 0.2);
+            border-radius: 6px;
+            margin-bottom: 5px;
+            font-size: 0.75rem;
+        }
+
+        .stair-link .remove-link {
+            background: none;
+            border: none;
+            color: #ff4b2b;
+            cursor: pointer;
+            font-size: 1rem;
+            margin-left: auto;
+        }
+
+        .add-stair-link-btn {
+            width: 100%;
+            padding: 6px;
+            border: 1px dashed rgba(0, 242, 254, 0.4);
+            background: transparent;
+            color: #00f2fe;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            transition: all 0.3s;
+            margin-bottom: 8px;
+        }
+
+        .add-stair-link-btn:hover {
+            background: rgba(0, 242, 254, 0.1);
+        }
+
+        /* Zoom Kontrolleri */
+        .zoom-panel {
+            position: absolute;
+            bottom: 12px;
+            left: 12px;
+            display: flex;
+            gap: 4px;
+            z-index: 200;
+        }
+
+        .zoom-panel button {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            border: 1px solid #00d4ff;
+            background: rgba(22, 33, 62, 0.95);
+            color: #00d4ff;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .zoom-panel button:hover {
+            background: #00d4ff;
+            color: #1a1a2e;
+        }
+
+        .zoom-panel .zoom-label {
+            display: flex;
+            align-items: center;
+            padding: 0 8px;
+            font-size: 11px;
+            color: #00d4ff;
+            background: rgba(22, 33, 62, 0.95);
+            border-radius: 8px;
+            border: 1px solid #00d4ff;
+        }
+
+        /* ═══ TOAST ═══ */
+        .toast {
+            position: fixed;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: rgba(0, 0, 0, 0.92);
+            color: white;
+            padding: 10px 22px;
+            border-radius: 8px;
+            z-index: 9999;
+            font-size: 0.85rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s ease;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .toast.success {
+            border: 1px solid #43e97b;
+        }
+
+        .toast.warning {
+            border: 1px solid #ffc107;
+        }
+
+        .toast.error {
+            border: 1px solid #ff4b2b;
+        }
+
+        .toast.info {
+            border: 1px solid #00d4ff;
+        }
+
+        /* ═══ KISA YOLLAR ═══ */
+        .shortcuts-hint {
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 0.65rem;
+            color: #666;
+            z-index: 200;
+        }
+
+        .shortcuts-hint kbd {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 1px 5px;
+            border-radius: 3px;
+            margin: 0 2px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <div class="header">
+        <h1>🔧 Node Kalibrasyon Aracı v4.0</h1>
+        <div class="header-controls">
+            <span id="currentMode">Mod: ✋ Taşı</span>
+            <button class="header-btn undo" onclick="undo()" title="Geri Al (Ctrl+Z)">↩️ Geri Al</button>
+            <button class="header-btn" onclick="saveCurrentFloor()" style="border-color:#43e97b;color:#43e97b;">💾 Bu
+                Katı Kaydet</button>
+            <button class="header-btn" onclick="saveAll()" style="border-color:#00d4ff;color:#00d4ff;">📦 Tümünü
+                Kaydet</button>
+        </div>
+    </div>
+
+    <div class="container">
+
+        <!-- SOL PANEL — ARAÇLAR -->
+        <div class="toolbar">
+
+            <div class="tool-section">
+                <h3>🏢 Kat Seçimi</h3>
+                <div class="floor-selector">
+                    <button id="btn-floor-0" class="floor-btn active" data-floor="0">Zemin</button>
+                    <button id="btn-floor-1" class="floor-btn" data-floor="1">1. Kat</button>
+                </div>
+            </div>
+
+            <div class="tool-section">
+                <h3>📁 Kat Görseli</h3>
+                <div class="upload-area" id="uploadArea">
+                    <input type="file" id="imageInput" accept="image/*">
+                    <span id="uploadLabel">🖼️ Farklı Kroki Yükle</span><br>
+                    <small>JPG, PNG (max 15MB)</small>
+                </div>
+                <div id="imageStatus" style="font-size:0.7rem; color:#43e97b; margin-top:4px; text-align:center;"></div>
+            </div>
+
+            <div class="tool-section">
+                <h3>📌 Nokta Ekle</h3>
+                <button class="tool-btn room" data-tool="room">🚪 Oda / Alan</button>
+                <button class="tool-btn corridor" data-tool="corridor">🛤️ Koridor</button>
+                <button class="tool-btn stair" data-tool="stair">🪜 Merdiven</button>
+                <button class="tool-btn exit" data-tool="exit">🚨 Acil Çıkış</button>
+            </div>
+
+            <div class="tool-section">
+                <h3>🛠️ Araçlar</h3>
+                <button class="tool-btn move active" data-tool="move">✋ Taşı (Sürükle)</button>
+                <button class="tool-btn connect" data-tool="connect">↔️ Noktaları Bağla</button>
+                <button class="tool-btn delete-edge" data-tool="delete-edge">✂️ Bağlantı Sil</button>
+                <button class="tool-btn delete" data-tool="delete">🗑️ Nokta Sil</button>
+            </div>
+
+            <div class="tool-section">
+                <button class="action-btn export" onclick="exportJSON()">💾 Bu Katı JSON Kaydet</button>
+                <button class="action-btn export" onclick="exportAllJSON()" style="background:rgba(67,233,123,0.15);">📦
+                    Tüm Katları Export Et</button>
+                <button class="action-btn import" onclick="document.getElementById('jsonInput').click()">
+                    📂 JSON Yükle
+                </button>
+                <input type="file" id="jsonInput" accept=".json" style="display:none">
+                <button class="action-btn reset" onclick="resetFloor()">↺ Katı Sıfırla</button>
+                <button class="action-btn clear" onclick="clearAll()">🔄 Tümünü Temizle</button>
+            </div>
+        </div>
+
+        <!-- CANVAS -->
+        <div class="canvas-container">
+            <canvas id="main-canvas" class="move-mode"></canvas>
+
+            <div class="zoom-panel">
+                <button onclick="zoomBy(-0.15)">−</button>
+                <div class="zoom-label" id="zoom-label">100%</div>
+                <button onclick="zoomBy(0.15)">+</button>
+                <button onclick="zoomToFit()">⊞</button>
+            </div>
+
+            <div class="shortcuts-hint">
+                <kbd>Ctrl</kbd>+<kbd>Z</kbd> Geri Al &nbsp;|&nbsp;
+                <kbd>Esc</kbd> Taşı Modu &nbsp;|&nbsp;
+                <kbd>Scroll</kbd> Zoom
+            </div>
+        </div>
+
+        <!-- SAĞ PANEL — BİLGİ -->
+        <div class="info-panel">
+
+            <h3>📊 İstatistikler</h3>
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="number" id="statNodes">0</div>
+                    <div class="label">Nokta</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number" id="statEdges">0</div>
+                    <div class="label">Bağlantı</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number" id="statExits">0</div>
+                    <div class="label">Çıkış</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number" id="statStairs">0</div>
+                    <div class="label">Merdiven</div>
+                </div>
+            </div>
+
+            <div class="selected-info">
+                <div class="title" id="info-title">Bir node seçin</div>
+                <div class="data" id="info-data">—</div>
+            </div>
+
+            <h3>📋 Noktalar (Kat <span id="currentFloorLabel">Zemin</span>)</h3>
+            <div class="node-list" id="nodeList"></div>
+
+            <h3>🔗 Merdiven Bağlantıları (Katlar Arası)</h3>
+            <div id="stairLinkList"></div>
+        </div>
+
+    </div>
+
+    <!-- TOAST -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ════════════════════════════════════════════════════════════
+        // VERİLER — fetch ile JSON dosyalarından yüklenir
+        // ════════════════════════════════════════════════════════════
+        const ORIGINAL_DATA = {
+            0: { "nodes": [], "edges": [] },
+            1: { "nodes": [], "edges": [] }
+        };
+
+        // Varsayılan JSON ve resim yolları
+        const JSON_PATHS = {
+            0: '../acil_cikis_app/assets/data/zemin_kat.json',
+            1: '../acil_cikis_app/assets/data/kat_1.json'
+        };
+        const STAIR_CONNECTIONS_PATH = '../acil_cikis_app/assets/data/merdiven_baglantilari.json';
+
+        const DEFAULT_IMAGE_PATHS = {
+            0: '../acil_cikis_app/assets/images/Kat Zemin.jpg',
+            1: '../acil_cikis_app/assets/images/Kat 1 2 Foto.jpg'
+        };
+
+        // File handles for saving (File System Access API)
+        const fileHandles = { 0: null, 1: null, stair: null };
+
+        // ════════════════════════════════════════════════════════════
+        // DURUM
+        // ════════════════════════════════════════════════════════════
+        let currentFloor = 0;
+        let currentTool = 'move';
+        let connectingNode = null;
+        let scale = 1.0;
+        let panX = 0, panY = 0;
+        let selectedId = null;
+
+        // Sürükleme
+        let dragNodeId = null;
+        let dragOffsetX = 0, dragOffsetY = 0;
+        let isDragging = false;
+
+        // Pan
+        let isPanning = false;
+        let panStartX = 0, panStartY = 0;
+        let panSavedX = 0, panSavedY = 0;
+
+        // Dirty flag
+        let needsRedraw = true;
+
+        // Mouse tracking
+        let lastMouseX = 0, lastMouseY = 0;
+
+        // Undo
+        let undoStack = [];
+        const MAX_UNDO = 50;
+
+        // Node pozisyonları
+        const nodePositions = { 0: {}, 1: {} };
+
+        // Kat görselleri
+        const floorImages = { 0: null, 1: null };
+        const floorImageData = { 0: null, 1: null }; // base64 — localStorage için
+
+        // Katlar arası merdiven bağlantıları
+        let stairConnections = [];
+
+        const NODE_COLORS = {
+            stair: '#00f2fe', exit: '#43e97b',
+            corridor: '#f5576c', room: '#764ba2'
+        };
+        const NODE_ICONS = {
+            room: '🚪', corridor: '•', stair: '🪜', exit: '🚨'
+        };
+        const NODE_RADIUS = 10;
+        const HIT_RADIUS = 22;
+
+        // ════════════════════════════════════════════════════════════
+        // BAŞLATMA
+        // ════════════════════════════════════════════════════════════
+        async function init() {
+            const canvas = document.getElementById('main-canvas');
+
+            canvas.addEventListener('mousedown', onMouseDown);
+            canvas.addEventListener('wheel', onWheel, { passive: false });
+            canvas.addEventListener('contextmenu', e => e.preventDefault());
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('mouseup', onMouseUp);
+
+            // Touch desteği
+            canvas.addEventListener('touchstart', onTouchStart, { passive: false });
+            canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+            canvas.addEventListener('touchend', onTouchEnd, { passive: false });
+
+            window.addEventListener('resize', () => { resizeCanvas(); needsRedraw = true; });
+
+            // Tool butonları
+            document.querySelectorAll('.tool-btn[data-tool]').forEach(btn => {
+                btn.addEventListener('click', function () { selectTool(this.dataset.tool); });
+            });
+
+            // Kat butonları
+            document.querySelectorAll('.floor-btn[data-floor]').forEach(btn => {
+                btn.addEventListener('click', function () { switchFloor(parseInt(this.dataset.floor)); });
+            });
+
+            // Görüntü yükleme (manuel)
+            document.getElementById('uploadArea').addEventListener('click', () => {
+                document.getElementById('imageInput').click();
+            });
+            document.getElementById('imageInput').addEventListener('change', onImageUpload);
+
+            // JSON import
+            document.getElementById('jsonInput').addEventListener('change', onJSONImport);
+
+            // Keyboard shortcuts
+            document.addEventListener('keydown', onKeyDown);
+
+            resizeCanvas();
+            requestAnimationFrame(drawLoop);
+
+            // ═══ JSON VERİLERİNİ FETCH İLE YÜKLE ═══
+            await loadDataFromJSON();
+
+            // ═══ OTOMATİK RESİM YÜKLEME ═══
+            [0, 1].forEach(floor => {
+                loadImageFromPath(floor, DEFAULT_IMAGE_PATHS[floor]);
+            });
+
+            refreshUI();
+        }
+
+        function initFloorPositions(floor) {
+            const data = ORIGINAL_DATA[floor];
+            nodePositions[floor] = {};
+            data.nodes.forEach(n => {
+                nodePositions[floor][n.id] = {
+                    px: n.x, py: n.y,
+                    id: n.id, name: n.name, type: n.type
+                };
+            });
+        }
+
+        // ═══ JSON VERİLERİNİ FETCH İLE YÜKLE ═══
+        async function loadDataFromJSON() {
+            try {
+                // Kat verilerini yükle
+                for (const floor of [0, 1]) {
+                    const resp = await fetch(JSON_PATHS[floor]);
+                    if (!resp.ok) throw new Error(`Kat ${floor} JSON yüklenemedi: ${resp.status}`);
+                    const data = await resp.json();
+                    if (data.floors) {
+                        const floorKey = Object.keys(data.floors)[0];
+                        const floorData = data.floors[floorKey];
+                        ORIGINAL_DATA[floor].nodes = floorData.nodes || [];
+                        ORIGINAL_DATA[floor].edges = floorData.edges || [];
+                    } else if (data.nodes) {
+                        ORIGINAL_DATA[floor].nodes = data.nodes;
+                        ORIGINAL_DATA[floor].edges = data.edges || [];
+                    }
+                    initFloorPositions(floor);
+                }
+
+                // Merdiven bağlantılarını yükle
+                try {
+                    const stairResp = await fetch(STAIR_CONNECTIONS_PATH);
+                    if (stairResp.ok) {
+                        const stairData = await stairResp.json();
+                        if (stairData.stairConnections) {
+                            stairConnections = stairData.stairConnections;
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Merdiven bağlantıları yüklenemedi:', e);
+                }
+
+                showToast('✅ JSON verileri yüklendi!', 'success');
+                zoomToFit();
+                refreshUI();
+            } catch (err) {
+                console.error('JSON yükleme hatası:', err);
+                showToast('⚠️ JSON dosyaları yüklenemedi — manuel yükleyin', 'warning');
+            }
+        }
+
+        // ═══ DOSYA YOLUNDAN RESİM YÜKLEME ═══
+        function loadImageFromPath(floor, path) {
+            const img = new Image();
+            img.onload = function () {
+                floorImages[floor] = img;
+                updateImageStatus(floor);
+                if (floor === currentFloor) {
+                    zoomToFit();
+                }
+                needsRedraw = true;
+            };
+            img.onerror = function () {
+                console.warn('Resim yüklenemedi:', path, '— Manuel yükleme kullanın.');
+                updateImageStatus(floor);
+            };
+            img.src = path;
+        }
+
+        function updateImageStatus(floor) {
+            if (floor !== currentFloor) return;
+            const statusEl = document.getElementById('imageStatus');
+            const uploadArea = document.getElementById('uploadArea');
+            if (floorImages[currentFloor]) {
+                statusEl.textContent = '✅ Görsel yüklü';
+                uploadArea.classList.add('loaded');
+                document.getElementById('uploadLabel').textContent = '🖼️ Farklı Kroki Yükle';
+            } else {
+                statusEl.textContent = '⚠️ Görsel yüklenemedi — manuel yükleyin';
+                uploadArea.classList.remove('loaded');
+                document.getElementById('uploadLabel').textContent = '🖼️ Kroki Yükle';
+            }
+        }
+
+        function resizeCanvas() {
+            const canvas = document.getElementById('main-canvas');
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+        }
+
+        // ════════════════════════════════════════════════════════════
+        // UNDO SİSTEMİ
+        // ════════════════════════════════════════════════════════════
+        function saveState() {
+            const state = JSON.stringify({
+                data: { 0: ORIGINAL_DATA[0], 1: ORIGINAL_DATA[1] },
+                positions: nodePositions,
+                stairConnections: stairConnections
+            });
+            undoStack.push(state);
+            if (undoStack.length > MAX_UNDO) undoStack.shift();
+        }
+
+        function undo() {
+            if (undoStack.length === 0) {
+                showToast('⚠️ Geri alınacak işlem yok', 'warning');
+                return;
+            }
+            const state = JSON.parse(undoStack.pop());
+            ORIGINAL_DATA[0] = state.data[0];
+            ORIGINAL_DATA[1] = state.data[1];
+            [0, 1].forEach(f => {
+                nodePositions[f] = {};
+                Object.entries(state.positions[f]).forEach(([id, n]) => {
+                    nodePositions[f][id] = { ...n };
+                });
+            });
+            stairConnections = state.stairConnections || [];
+            needsRedraw = true;
+            refreshUI();
+            showToast('↩️ Geri alındı!', 'info');
+        }
+
+        // ════════════════════════════════════════════════════════════
+        // TOAST
+        // ════════════════════════════════════════════════════════════
+        let toastTimeout = null;
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast ' + type + ' show';
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => { toast.classList.remove('show'); }, 2200);
+        }
+
+        // ════════════════════════════════════════════════════════════
+        // KOORDİNAT SİSTEMİ
+        // ════════════════════════════════════════════════════════════
+        function toScreen(px, py) {
+            return { x: px * scale + panX, y: py * scale + panY };
+        }
+        function toData(sx, sy) {
+            return { x: (sx - panX) / scale, y: (sy - panY) / scale };
+        }
+        function getCanvasMousePos(e) {
+            const canvas = document.getElementById('main-canvas');
+            const rect = canvas.getBoundingClientRect();
+            return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        }
+
+        // ════════════════════════════════════════════════════════════
+        // EDGE MESAFE HESAPLAMA
+        // ════════════════════════════════════════════════════════════
+        function recalculateEdgeDistances(floor) {
+            const positions = nodePositions[floor];
+            ORIGINAL_DATA[floor].edges.forEach(edge => {
+                const from = positions[edge.from];
+                const to = positions[edge.to];
+                if (from && to) {
+                    const dx = from.px - to.px;
+                    const dy = from.py - to.py;
+                    edge.distance = Math.round(Math.sqrt(dx * dx + dy * dy));
+                }
+            });
+        }
+
+        // ════════════════════════════════════════════════════════════
+        // ÇİZİM
+        // ════════════════════════════════════════════════════════════
+        function drawLoop() {
+            if (needsRedraw || isDragging || isPanning) {
+                draw();
+                needsRedraw = false;
+            }
+            requestAnimationFrame(drawLoop);
+        }
+
+        function draw() {
+            const canvas = document.getElementById('main-canvas');
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width, h = canvas.height;
+
+            ctx.fillStyle = '#0d1117';
+            ctx.fillRect(0, 0, w, h);
+
+            // ═══ ARKA PLAN RESMİ (SABİT PİKSEL BOYUTU — node ile ilişkisi yok) ═══
+            const img = floorImages[currentFloor];
+            if (img) {
+                const s = toScreen(0, 0);
+                ctx.globalAlpha = 0.7;
+                ctx.drawImage(img, s.x, s.y, img.naturalWidth * scale, img.naturalHeight * scale);
+                ctx.globalAlpha = 1;
+            }
+
+            const data = ORIGINAL_DATA[currentFloor];
+            const positions = nodePositions[currentFloor];
+
+            // Edge'ler + mesafe etiketleri
+            data.edges.forEach(edge => {
+                const from = positions[edge.from];
+                const to = positions[edge.to];
+                if (!from || !to) return;
+                const sf = toScreen(from.px, from.py);
+                const st = toScreen(to.px, to.py);
+
+                ctx.beginPath();
+                ctx.moveTo(sf.x, sf.y);
+                ctx.lineTo(st.x, st.y);
+                ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                // Mesafe etiketi
+                if (scale > 0.4) {
+                    const midX = (sf.x + st.x) / 2;
+                    const midY = (sf.y + st.y) / 2;
+                    const label = edge.distance + '';
+                    ctx.font = '9px Consolas';
+                    const tw = ctx.measureText(label).width;
+                    ctx.fillStyle = 'rgba(0,0,0,0.75)';
+                    ctx.fillRect(midX - tw / 2 - 3, midY - 7, tw + 6, 14);
+                    ctx.fillStyle = '#ccc';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(label, midX, midY);
+                }
+            });
+
+            // Sürükleme vurgusu
+            if (isDragging && dragNodeId) {
+                const dn = positions[dragNodeId];
+                if (dn) {
+                    const ds = toScreen(dn.px, dn.py);
+                    ctx.beginPath();
+                    ctx.arc(ds.x, ds.y, 26, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(0,212,255,0.12)';
+                    ctx.fill();
+                    ctx.strokeStyle = '#00d4ff';
+                    ctx.lineWidth = 1;
+                    ctx.setLineDash([4, 4]);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+            }
+
+            // Node'lar
+            Object.values(positions).forEach(node => {
+                const s = toScreen(node.px, node.py);
+                const isSelected = selectedId === node.id;
+                const isDragged = isDragging && dragNodeId === node.id;
+                const r = NODE_RADIUS * (isSelected ? 1.4 : 1);
+                const color = NODE_COLORS[node.type] || '#aaa';
+
+                if (isSelected) {
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, r + 8, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(255,215,0,0.25)';
+                    ctx.fill();
+                }
+
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
+                ctx.fillStyle = isDragged ? '#fff' : color;
+                ctx.fill();
+                ctx.strokeStyle = isSelected ? '#ffd700' : '#fff';
+                ctx.lineWidth = isSelected ? 2.5 : 1.5;
+                ctx.stroke();
+
+                // İkon
+                if (scale > 0.5) {
+                    ctx.font = `${Math.max(10, 12 * Math.min(scale, 2))}px Arial`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillStyle = '#fff';
+                    ctx.fillText(NODE_ICONS[node.type] || '•', s.x, s.y);
+                }
+
+                // İsim
+                ctx.fillStyle = '#fff';
+                ctx.font = `${isSelected ? 'bold ' : ''}${Math.max(9, 11 * Math.min(scale, 2))}px Segoe UI`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'top';
+                ctx.shadowColor = '#000';
+                ctx.shadowBlur = 4;
+                ctx.fillText(node.name, s.x, s.y + r + 6);
+                ctx.shadowBlur = 0;
+            });
+
+            // Bağlantı modunda vurgu + çizgi
+            if (currentTool === 'connect' && connectingNode) {
+                const firstNode = positions[connectingNode];
+                if (firstNode) {
+                    const s = toScreen(firstNode.px, firstNode.py);
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, 20, 0, Math.PI * 2);
+                    ctx.strokeStyle = '#ffff00';
+                    ctx.lineWidth = 3;
+                    ctx.setLineDash([6, 6]);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    ctx.beginPath();
+                    ctx.moveTo(s.x, s.y);
+                    ctx.lineTo(lastMouseX || s.x, lastMouseY || s.y);
+                    ctx.strokeStyle = 'rgba(254,225,64,0.5)';
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([4, 4]);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+            }
+
+            // Mod göstergesi
+            ctx.font = 'bold 11px Segoe UI';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'bottom';
+            const toolLabels = {
+                move: ['rgba(168,237,234,0.8)', '✋ Taşı / Kaydır'],
+                room: ['rgba(118,75,162,0.8)', '🚪 Oda ekle — tıkla'],
+                corridor: ['rgba(245,87,108,0.8)', '🛤️ Koridor ekle — tıkla'],
+                stair: ['rgba(0,242,254,0.8)', '🪜 Merdiven ekle — tıkla'],
+                exit: ['rgba(67,233,123,0.8)', '🚨 Çıkış ekle — tıkla'],
+                connect: ['rgba(254,225,64,0.8)', connectingNode ? '🎯 İkinci noktaya tıkla...' : '🎯 İlk noktaya tıkla...'],
+                'delete-edge': ['rgba(255,154,158,0.8)', '✂️ Bağlantıya tıkla — sil'],
+                delete: ['rgba(255,75,43,0.8)', '🗑️ Noktaya tıkla — sil']
+            };
+            if (isDragging) {
+                ctx.fillStyle = 'rgba(0,212,255,0.8)';
+                ctx.fillText('✋ Sürükleniyor...', 10, h - 10);
+            } else if (isPanning) {
+                ctx.fillStyle = 'rgba(255,255,255,0.5)';
+                ctx.fillText('🤚 Kaydırılıyor...', 10, h - 10);
+            } else if (toolLabels[currentTool]) {
+                ctx.fillStyle = toolLabels[currentTool][0];
+                ctx.fillText(toolLabels[currentTool][1], 10, h - 10);
+            }
+        }
+
+        // ════════════════════════════════════════════════════════════
+        // MOUSE İŞLEMLERİ
+        // ════════════════════════════════════════════════════════════
+        function findNodeAt(sx, sy) {
+            const positions = nodePositions[currentFloor];
+            let closest = null, closestDist = HIT_RADIUS;
+            Object.values(positions).forEach(node => {
+                const s = toScreen(node.px, node.py);
+                const dist = Math.sqrt((sx - s.x) ** 2 + (sy - s.y) ** 2);
+                if (dist < closestDist) { closest = node; closestDist = dist; }
+            });
+            return closest;
+        }
+
+        function findEdgeAt(sx, sy) {
+            const data = ORIGINAL_DATA[currentFloor];
+            const positions = nodePositions[currentFloor];
+            for (const edge of data.edges) {
+                const from = positions[edge.from], to = positions[edge.to];
+                if (!from || !to) continue;
+                const sf = toScreen(from.px, from.py);
+                const st = toScreen(to.px, to.py);
+                const dist = distToSegment(sx, sy, sf.x, sf.y, st.x, st.y);
+                if (dist < 10) return edge;
+            }
+            return null;
+        }
+
+        function distToSegment(px, py, x1, y1, x2, y2) {
+            const A = px - x1, B = py - y1, C = x2 - x1, D = y2 - y1;
+            const dot = A * C + B * D, lenSq = C * C + D * D;
+            let param = lenSq !== 0 ? dot / lenSq : -1;
+            let xx, yy;
+            if (param < 0) { xx = x1; yy = y1; }
+            else if (param > 1) { xx = x2; yy = y2; }
+            else { xx = x1 + param * C; yy = y1 + param * D; }
+            return Math.sqrt((px - xx) ** 2 + (py - yy) ** 2);
+        }
+
+        function onMouseDown(e) {
+            const m = getCanvasMousePos(e);
+            const canvas = document.getElementById('main-canvas');
+            const node = findNodeAt(m.x, m.y);
+
+            // Sağ tık → pan
+            if (e.button === 2) {
+                isPanning = true;
+                panStartX = m.x; panStartY = m.y;
+                panSavedX = panX; panSavedY = panY;
+                canvas.style.cursor = 'grabbing';
+                e.preventDefault();
+                return;
+            }
+
+            if (e.button !== 0) return;
+
+            if (currentTool === 'delete') {
+                if (node) {
+                    saveState();
+                    doDeleteNode(node.id);
+                } else {
+                    const edge = findEdgeAt(m.x, m.y);
+                    if (edge) { saveState(); doDeleteEdge(edge); }
+                }
+            } else if (currentTool === 'delete-edge') {
+                const edge = findEdgeAt(m.x, m.y);
+                if (edge) { saveState(); doDeleteEdge(edge); }
+                else showToast('Bir bağlantıya tıklayın', 'warning');
+            } else if (currentTool === 'connect') {
+                if (node) {
+                    if (connectingNode === null) {
+                        connectingNode = node.id;
+                        selectedId = node.id;
+                        updateSelectedInfo(node);
+                        showToast('🔗 İlk nokta seçildi. İkinciye tıkla.', 'info');
+                    } else if (connectingNode !== node.id) {
+                        doCreateEdge(connectingNode, node.id);
+                        connectingNode = null;
+                        selectedId = null;
+                        updateSelectedInfo(null);
+                    }
+                }
+            } else if (currentTool === 'move') {
+                if (node) {
+                    saveState();
+                    isDragging = true;
+                    dragNodeId = node.id;
+                    selectedId = node.id;
+                    const s = toScreen(node.px, node.py);
+                    dragOffsetX = m.x - s.x;
+                    dragOffsetY = m.y - s.y;
+                    canvas.style.cursor = 'move';
+                    updateSelectedInfo(node);
+                } else {
+                    isPanning = true;
+                    selectedId = null;
+                    panStartX = m.x; panStartY = m.y;
+                    panSavedX = panX; panSavedY = panY;
+                    canvas.style.cursor = 'grabbing';
+                    updateSelectedInfo(null);
+                }
+            } else if (['room', 'corridor', 'stair', 'exit'].includes(currentTool)) {
+                if (!node) {
+                    saveState();
+                    doCreateNode(m.x, m.y);
+                }
+            }
+            needsRedraw = true;
+        }
+
+        function onMouseMove(e) {
+            const m = getCanvasMousePos(e);
+            lastMouseX = m.x; lastMouseY = m.y;
+
+            if (isDragging && dragNodeId) {
+                const node = nodePositions[currentFloor][dragNodeId];
+                if (node) {
+                    const d = toData(m.x - dragOffsetX, m.y - dragOffsetY);
+                    node.px = Math.round(d.x);
+                    node.py = Math.round(d.y);
+                    updateSelectedInfo(node);
+                }
+                needsRedraw = true;
+            } else if (isPanning) {
+                panX = panSavedX + (m.x - panStartX);
+                panY = panSavedY + (m.y - panStartY);
+                needsRedraw = true;
+            } else {
+                const canvas = document.getElementById('main-canvas');
+                const node = findNodeAt(m.x, m.y);
+                if (currentTool === 'move') canvas.style.cursor = node ? 'pointer' : 'grab';
+                if (currentTool === 'connect' && connectingNode) needsRedraw = true;
+            }
+        }
+
+        function onMouseUp(e) {
+            if (isDragging && dragNodeId) {
+                const node = nodePositions[currentFloor][dragNodeId];
+                if (node) {
+                    const orig = ORIGINAL_DATA[currentFloor].nodes.find(n => n.id === dragNodeId);
+                    if (orig) { orig.x = node.px; orig.y = node.py; }
+                }
+                recalculateEdgeDistances(currentFloor);
+            }
+            isDragging = false;
+            isPanning = false;
+            dragNodeId = null;
+            setCursorForTool();
+            needsRedraw = true;
+            refreshUI();
+        }
+
+        function onWheel(e) {
+            if (isDragging || isPanning) return;
+            e.preventDefault();
+            const m = getCanvasMousePos(e);
+            const oldScale = scale;
+            const delta = e.deltaY > 0 ? -0.1 : 0.1;
+            scale = Math.max(0.1, Math.min(10, scale + delta * scale));
+            panX = m.x - (m.x - panX) * (scale / oldScale);
+            panY = m.y - (m.y - panY) * (scale / oldScale);
+            document.getElementById('zoom-label').textContent = Math.round(scale * 100) + '%';
+            needsRedraw = true;
+        }
+
+        // ═══ TOUCH DESTEĞI ═══
+        function onTouchStart(e) {
+            e.preventDefault();
+            if (e.touches.length === 1) {
+                const t = e.touches[0];
+                const me = new MouseEvent('mousedown', { clientX: t.clientX, clientY: t.clientY, button: 0 });
+                document.getElementById('main-canvas').dispatchEvent(me);
+            }
+        }
+        function onTouchMove(e) {
+            e.preventDefault();
+            if (e.touches.length === 1) {
+                const t = e.touches[0];
+                const me = new MouseEvent('mousemove', { clientX: t.clientX, clientY: t.clientY });
+                document.dispatchEvent(me);
+            }
+        }
+        function onTouchEnd(e) {
+            e.preventDefault();
+            document.dispatchEvent(new MouseEvent('mouseup', {}));
+        }
+
+        // ════════════════════════════════════════════════════════════
+        // NODE / EDGE İŞLEMLERİ
+        // ════════════════════════════════════════════════════════════
+        function doCreateNode(sx, sy) {
+            const d = toData(sx, sy);
+            const type = currentTool;
+            const name = getDefaultName(type);
+            const id = `${type}_${currentFloor}_${Date.now()}`;
+            const nx = Math.round(d.x), ny = Math.round(d.y);
+
+            nodePositions[currentFloor][id] = { id, name, type, px: nx, py: ny };
+            ORIGINAL_DATA[currentFloor].nodes.push({ id, name, type, x: nx, y: ny });
+
+            selectedId = id;
+            updateSelectedInfo(nodePositions[currentFloor][id]);
+            refreshUI();
+            showToast(`✅ ${getToolLabel(type)} eklendi!`);
+        }
+
+        function doCreateEdge(fromId, toId) {
+            const from = nodePositions[currentFloor][fromId];
+            const to = nodePositions[currentFloor][toId];
+            if (!from || !to) return;
+
+            // Duplicate kontrolü
+            const exists = ORIGINAL_DATA[currentFloor].edges.some(e =>
+                (e.from === fromId && e.to === toId) || (e.from === toId && e.to === fromId)
+            );
+            if (exists) {
+                showToast('⚠️ Bu bağlantı zaten var!', 'warning');
+                return;
+            }
+
+            saveState();
+            const dx = from.px - to.px, dy = from.py - to.py;
+            const distance = Math.round(Math.sqrt(dx * dx + dy * dy));
+            ORIGINAL_DATA[currentFloor].edges.push({ from: fromId, to: toId, distance });
+            refreshUI();
+            showToast(`✅ Bağlantı: ${from.name} ↔ ${to.name} (${distance})`);
+        }
+
+        function doDeleteNode(nodeId) {
+            const node = nodePositions[currentFloor][nodeId];
+            if (!node) return;
+            delete nodePositions[currentFloor][nodeId];
+            const data = ORIGINAL_DATA[currentFloor];
+            data.nodes = data.nodes.filter(n => n.id !== nodeId);
+            data.edges = data.edges.filter(e => e.from !== nodeId && e.to !== nodeId);
+            stairConnections = stairConnections.filter(sc => sc.stair1Id !== nodeId && sc.stair2Id !== nodeId);
+            if (selectedId === nodeId) { selectedId = null; updateSelectedInfo(null); }
+            refreshUI();
+            showToast('🗑️ Nokta silindi');
+        }
+
+        function doDeleteEdge(edge) {
+            const data = ORIGINAL_DATA[currentFloor];
+            data.edges = data.edges.filter(e => !(e.from === edge.from && e.to === edge.to));
+            refreshUI();
+            showToast('✂️ Bağlantı silindi');
+        }
+
+        function getDefaultName(type) {
+            const count = ORIGINAL_DATA[currentFloor].nodes.filter(n => n.type === type).length + 1;
+            const names = { room: 'Oda', corridor: 'Koridor', stair: 'Merdiven', exit: 'Çıkış' };
+            return (names[type] || type) + ' ' + count;
+        }
+
+        function getToolLabel(type) {
+            const map = { room: '🚪 Oda', corridor: '🛤️ Koridor', stair: '🪜 Merdiven', exit: '🚨 Çıkış' };
+            return map[type] || type;
+        }
+
+        // ════════════════════════════════════════════════════════════
+        // ARAÇ & KAT SEÇİMİ
+        // ════════════════════════════════════════════════════════════
+        function selectTool(tool) {
+            document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+            const btn = document.querySelector(`.tool-btn[data-tool="${tool}"]`);
+            if (btn) btn.classList.add('active');
+            currentTool = tool;
+            connectingNode = null;
+
+            const canvas = document.getElementById('main-canvas');
+            canvas.classList.toggle('move-mode', tool === 'move');
+            setCursorForTool();
+
+            const toolNames = {
+                move: '✋ Taşı', room: '🚪 Oda Ekle', corridor: '🛤️ Koridor Ekle',
+                stair: '🪜 Merdiven Ekle', exit: '🚨 Çıkış Ekle', connect: '🔗 Bağla',
+                'delete-edge': '✂️ Bağlantı Sil', delete: '🗑️ Sil'
+            };
+            document.getElementById('currentMode').textContent = 'Mod: ' + (toolNames[tool] || tool);
+            needsRedraw = true;
+        }
+
+        function setCursorForTool() {
+            const canvas = document.getElementById('main-canvas');
+            const map = { move: 'grab', connect: 'pointer', delete: 'not-allowed', 'delete-edge': 'pointer' };
+            canvas.style.cursor = map[currentTool] || 'crosshair';
+        }
+
+        function switchFloor(floor) {
+            currentFloor = floor;
+            selectedId = null;
+            connectingNode = null;
+            updateSelectedInfo(null);
+            document.querySelectorAll('.floor-btn').forEach(b => b.classList.remove('active'));
+            const btn = document.querySelector(`.floor-btn[data-floor="${floor}"]`);
+            if (btn) btn.classList.add('active');
+            document.getElementById('currentFloorLabel').textContent = floor === 0 ? 'Zemin' : floor + '';
+            updateImageStatus(floor);
+            zoomToFit();
+            refreshUI();
+        }
+
+        // ════════════════════════════════════════════════════════════
+        // ZOOM
+        // ════════════════════════════════════════════════════════════
+        function zoomToFit() {
+            const canvas = document.getElementById('main-canvas');
+            const img = floorImages[currentFloor];
+            let fitW, fitH, offsetX = 0, offsetY = 0;
+
+            if (img) {
+                // Resim yüklüyse resim boyutuna göre sığdır
+                fitW = img.naturalWidth;
+                fitH = img.naturalHeight;
+            } else {
+                // Resim yoksa node bounding box'a fallback
+                const nodes = Object.values(nodePositions[currentFloor]);
+                if (nodes.length === 0) return;
+                let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+                nodes.forEach(n => {
+                    if (n.px < minX) minX = n.px; if (n.px > maxX) maxX = n.px;
+                    if (n.py < minY) minY = n.py; if (n.py > maxY) maxY = n.py;
+                });
+                fitW = maxX - minX;
+                fitH = maxY - minY;
+                offsetX = minX;
+                offsetY = minY;
+            }
+
+            if (fitW <= 0 || fitH <= 0) return;
+            const padding = 40;
+            scale = Math.min((canvas.width - padding * 2) / fitW, (canvas.height - padding * 2) / fitH);
+            if (img) {
+                // Resim (0,0)'dan başlıyor, ortala
+                panX = (canvas.width - fitW * scale) / 2;
+                panY = (canvas.height - fitH * scale) / 2;
+            } else {
+                // Node bounding box merkezle
+                panX = canvas.width / 2 - (offsetX + fitW / 2) * scale;
+                panY = canvas.height / 2 - (offsetY + fitH / 2) * scale;
+            }
+            document.getElementById('zoom-label').textContent = Math.round(scale * 100) + '%';
+            needsRedraw = true;
+        }
+
+        function zoomBy(delta) {
+            const canvas = document.getElementById('main-canvas');
+            const cx = canvas.width / 2, cy = canvas.height / 2;
+            const oldScale = scale;
+            scale = Math.max(0.1, Math.min(10, scale + delta));
+            panX = cx - (cx - panX) * (scale / oldScale);
+            panY = cy - (cy - panY) * (scale / oldScale);
+            document.getElementById('zoom-label').textContent = Math.round(scale * 100) + '%';
+            needsRedraw = true;
+        }
+
+        // ════════════════════════════════════════════════════════════
+        // BİLGİ PANELİ & NODE LİSTESİ
+        // ════════════════════════════════════════════════════════════
+        function updateSelectedInfo(node) {
+            const titleEl = document.getElementById('info-title');
+            const dataEl = document.getElementById('info-data');
+            if (!node) {
+                titleEl.textContent = 'Bir node seçin';
+                dataEl.textContent = '—';
+                return;
+            }
+            const typeNames = { stair: '🪜 Merdiven', exit: '🚨 Çıkış', corridor: '🛤️ Koridor', room: '🚪 Oda' };
+            titleEl.textContent = node.name;
+            dataEl.innerHTML = '';
+            const frag = document.createDocumentFragment();
+            const makeLine = (txt) => { const s = document.createElement('div'); s.textContent = txt; return s; };
+            frag.appendChild(makeLine(`Tip: ${typeNames[node.type] || node.type}`));
+            const coordLine = document.createElement('div');
+            coordLine.innerHTML = `x: <b>${node.px}</b> &nbsp; y: <b>${node.py}</b>`;
+            frag.appendChild(coordLine);
+            const idLine = document.createElement('div');
+            idLine.style.cssText = 'font-size:9px;color:#666;margin-top:2px;word-break:break-all;';
+            idLine.textContent = `ID: ${node.id}`;
+            frag.appendChild(idLine);
+            dataEl.appendChild(frag);
+        }
+
+        function updateNodeList() {
+            const list = document.getElementById('nodeList');
+            const data = ORIGINAL_DATA[currentFloor];
+            const positions = nodePositions[currentFloor];
+
+            list.innerHTML = '';
+            data.nodes.forEach((node) => {
+                const item = document.createElement('div');
+                item.className = 'node-item';
+
+                const dot = document.createElement('span');
+                dot.className = 'dot ' + node.type;
+                item.appendChild(dot);
+
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.value = node.name;
+                input.addEventListener('change', function () {
+                    node.name = this.value;
+                    if (positions[node.id]) positions[node.id].name = this.value;
+                    needsRedraw = true;
+                });
+                item.appendChild(input);
+
+                const delBtn = document.createElement('button');
+                delBtn.className = 'delete-node-btn';
+                delBtn.textContent = '×';
+                delBtn.title = 'Sil';
+                delBtn.addEventListener('click', () => {
+                    saveState();
+                    doDeleteNode(node.id);
+                });
+                item.appendChild(delBtn);
+
+                list.appendChild(item);
+            });
+        }
+
+        function updateStats() {
+            let totalNodes = 0, totalEdges = 0, totalExits = 0, totalStairs = 0;
+            [0, 1].forEach(f => {
+                const d = ORIGINAL_DATA[f];
+                totalNodes += d.nodes.length;
+                totalEdges += d.edges.length;
+                totalExits += d.nodes.filter(n => n.type === 'exit').length;
+                totalStairs += d.nodes.filter(n => n.type === 'stair').length;
+            });
+            document.getElementById('statNodes').textContent = totalNodes;
+            document.getElementById('statEdges').textContent = totalEdges;
+            document.getElementById('statExits').textContent = totalExits;
+            document.getElementById('statStairs').textContent = totalStairs;
+        }
+
+        function refreshUI() {
+            updateNodeList();
+            updateStats();
+            updateStairConnectionsUI();
+            needsRedraw = true;
+        }
+
+        // ════════════════════════════════════════════════════════════
+        // MERDİVEN BAĞLANTILARI (Katlar Arası)
+        // ════════════════════════════════════════════════════════════
+        function updateStairConnectionsUI() {
+            const container = document.getElementById('stairLinkList');
+            container.innerHTML = '';
+
+            const allStairs = [];
+            [0, 1].forEach(f => {
+                ORIGINAL_DATA[f].nodes.filter(n => n.type === 'stair').forEach(s => {
+                    allStairs.push({ ...s, floor: f });
+                });
+            });
+
+            const addBtn = document.createElement('button');
+            addBtn.className = 'add-stair-link-btn';
+            addBtn.textContent = '+ Merdiven Bağlantısı Ekle';
+            addBtn.addEventListener('click', () => addStairConnection(allStairs));
+            container.appendChild(addBtn);
+
+            if (allStairs.length < 2) {
+                const note = document.createElement('small');
+                note.style.color = '#666';
+                note.textContent = 'En az 2 merdiven noktası gerekli.';
+                container.appendChild(note);
+                return;
+            }
+
+            stairConnections.forEach((conn, index) => {
+                const div = document.createElement('div');
+                div.className = 'stair-link';
+                const label = document.createElement('span');
+                label.textContent = `Kat ${conn.floor1}: ${conn.stair1Name} ↔ Kat ${conn.floor2}: ${conn.stair2Name}`;
+                div.appendChild(label);
+                const rm = document.createElement('button');
+                rm.className = 'remove-link';
+                rm.textContent = '×';
+                rm.addEventListener('click', () => {
+                    saveState();
+                    stairConnections.splice(index, 1);
+                    updateStairConnectionsUI();
+                    showToast('🔗 Bağlantı kaldırıldı', 'info');
+                });
+                div.appendChild(rm);
+                container.appendChild(div);
+            });
+        }
+
+        function addStairConnection(allStairs) {
+            if (!allStairs || allStairs.length < 2) {
+                showToast('⚠️ En az 2 merdiven gerekli', 'warning');
+                return;
+            }
+            const s1 = allStairs[0];
+            const s2 = allStairs.find(s => s.floor !== s1.floor) || allStairs[1];
+            saveState();
+            stairConnections.push({
+                stair1Id: s1.id, stair1Name: s1.name, floor1: s1.floor,
+                stair2Id: s2.id, stair2Name: s2.name, floor2: s2.floor
+            });
+            updateStairConnectionsUI();
+            showToast('🔗 Merdiven bağlantısı eklendi', 'success');
+        }
+
+        // ════════════════════════════════════════════════════════════
+        // GÖRÜNTÜ YÜKLEME (MANUEL — dosya seçici)
+        // ════════════════════════════════════════════════════════════
+        function onImageUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            if (file.size > 15 * 1024 * 1024) {
+                showToast('❌ Dosya çok büyük (max 15MB)', 'error');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+                const img = new Image();
+                img.onload = function () {
+                    floorImages[currentFloor] = img;
+                    floorImageData[currentFloor] = ev.target.result;
+                    updateImageStatus(currentFloor);
+                    needsRedraw = true;
+                    showToast('✅ Görüntü yüklendi!');
+                };
+                img.onerror = () => showToast('❌ Görüntü yüklenemedi', 'error');
+                img.src = ev.target.result;
+            };
+            reader.onerror = () => showToast('❌ Dosya okunamadı', 'error');
+            reader.readAsDataURL(file);
+            e.target.value = '';
+        }
+
+        // ════════════════════════════════════════════════════════════
+        // JSON İMPORT / EXPORT
+        // ════════════════════════════════════════════════════════════
+        function onJSONImport(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+                try {
+                    const data = JSON.parse(ev.target.result);
+                    importJSON(data);
+                    showToast('✅ JSON yüklendi!');
+                } catch (err) {
+                    showToast('❌ Geçersiz JSON dosyası', 'error');
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        }
+
+        function importJSON(data) {
+            if (data.floors) {
+                Object.entries(data.floors).forEach(([floor, info]) => {
+                    const f = parseInt(floor);
+                    if (ORIGINAL_DATA[f] !== undefined) {
+                        ORIGINAL_DATA[f].nodes = info.nodes || [];
+                        ORIGINAL_DATA[f].edges = info.edges || [];
+                        initFloorPositions(f);
+                    }
+                });
+            } else if (data.nodes && data.edges) {
+                ORIGINAL_DATA[currentFloor].nodes = data.nodes;
+                ORIGINAL_DATA[currentFloor].edges = data.edges;
+                initFloorPositions(currentFloor);
+            }
+            if (data.stairConnections) stairConnections = data.stairConnections;
+            zoomToFit();
+            refreshUI();
+        }
+
+        // Tek bir kat için node verilerini Flutter-uyumlu formata çevir
+        function buildFloorExportData(floor) {
+            recalculateEdgeDistances(floor);
+            const positions = nodePositions[floor];
+            const nodes = Object.values(positions).map(n => ({
+                id: n.id, name: n.name, type: n.type, x: n.px, y: n.py
+            }));
+            return { floorNumber: floor, nodes: nodes, edges: ORIGINAL_DATA[floor].edges };
+        }
+
+        // Dosya kaydetme yardımcısı — File System Access API ile
+        async function saveJSONFile(jsonStr, filename, handleKey) {
+            try {
+                if ('showSaveFilePicker' in window) {
+                    // Daha önce kaydedilmiş handle varsa tekrar kullan
+                    let handle = handleKey ? fileHandles[handleKey] : null;
+                    if (!handle) {
+                        handle = await window.showSaveFilePicker({
+                            suggestedName: filename,
+                            types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }]
+                        });
+                        if (handleKey) fileHandles[handleKey] = handle;
+                    }
+                    const writable = await handle.createWritable();
+                    await writable.write(jsonStr);
+                    await writable.close();
+                    showToast(`✅ ${filename} kaydedildi!`);
+                    return true;
+                } else {
+                    const blob = new Blob([jsonStr], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url; a.download = filename;
+                    document.body.appendChild(a); a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    showToast(`💾 ${filename} indirildi`);
+                    return true;
+                }
+            } catch (err) {
+                if (err.name !== 'AbortError') showToast('❌ Kaydetme hatası: ' + err.message, 'error');
+                return false;
+            }
+        }
+
+        // ═══ ANA KAYDETME FONKSİYONLARI ═══
+
+        // Aktif katı JSON dosyasına kaydet
+        async function saveCurrentFloor() {
+            const floorData = buildFloorExportData(currentFloor);
+            const output = {
+                version: "2.0",
+                createdAt: new Date().toISOString(),
+                building: "Biruni Üniversitesi",
+                floors: {
+                    [currentFloor]: floorData
+                },
+                stairConnections: []
+            };
+            const jsonStr = JSON.stringify(output, null, 2);
+            const filename = currentFloor === 0 ? 'zemin_kat.json' : `kat_${currentFloor}.json`;
+            await saveJSONFile(jsonStr, filename, currentFloor);
+        }
+
+        // Tüm katları ve merdiven bağlantılarını kaydet
+        async function saveAll() {
+            let allOk = true;
+            // Her kat için ayrı dosya kaydet
+            for (const floor of [0, 1]) {
+                const floorData = buildFloorExportData(floor);
+                const output = {
+                    version: "2.0",
+                    createdAt: new Date().toISOString(),
+                    building: "Biruni Üniversitesi",
+                    floors: {
+                        [floor]: floorData
+                    },
+                    stairConnections: []
+                };
+                const jsonStr = JSON.stringify(output, null, 2);
+                const filename = floor === 0 ? 'zemin_kat.json' : `kat_${floor}.json`;
+                const ok = await saveJSONFile(jsonStr, filename, floor);
+                if (!ok) allOk = false;
+            }
+
+            // Merdiven bağlantılarını ayrı dosya olarak kaydet
+            const stairOutput = {
+                version: "2.0",
+                createdAt: new Date().toISOString(),
+                description: "Katlar arası merdiven bağlantıları",
+                floor1: {
+                    floorNumber: 0,
+                    nodeCount: ORIGINAL_DATA[0].nodes.length,
+                    stairCount: ORIGINAL_DATA[0].nodes.filter(n => n.type === 'stair').length
+                },
+                floor2: {
+                    floorNumber: 1,
+                    nodeCount: ORIGINAL_DATA[1].nodes.length,
+                    stairCount: ORIGINAL_DATA[1].nodes.filter(n => n.type === 'stair').length
+                },
+                stairConnections: stairConnections
+            };
+            const stairStr = JSON.stringify(stairOutput, null, 2);
+            const ok = await saveJSONFile(stairStr, 'merdiven_baglantilari.json', 'stair');
+            if (!ok) allOk = false;
+
+            if (allOk) showToast('📦 Tüm dosyalar kaydedildi!', 'success');
+        }
+
+        // Eski export fonksiyonları — sol panel butonları için
+        async function exportJSON() { await saveCurrentFloor(); }
+        async function exportAllJSON() { await saveAll(); }
+
+        // ════════════════════════════════════════════════════════════
+        // SIFIRLAMA
+        // ════════════════════════════════════════════════════════════
+        function resetFloor() {
+            if (!confirm('Bu kattaki tüm değişiklikler sıfırlansın mı?\nJSON dosyasından tekrar yüklenecek.')) return;
+            saveState();
+            // JSON dosyasından tekrar yükle
+            fetch(JSON_PATHS[currentFloor])
+                .then(r => r.json())
+                .then(data => {
+                    if (data.floors) {
+                        const floorKey = Object.keys(data.floors)[0];
+                        const floorData = data.floors[floorKey];
+                        ORIGINAL_DATA[currentFloor].nodes = floorData.nodes || [];
+                        ORIGINAL_DATA[currentFloor].edges = floorData.edges || [];
+                    } else if (data.nodes) {
+                        ORIGINAL_DATA[currentFloor].nodes = data.nodes;
+                        ORIGINAL_DATA[currentFloor].edges = data.edges || [];
+                    }
+                    initFloorPositions(currentFloor);
+                    selectedId = null;
+                    updateSelectedInfo(null);
+                    zoomToFit();
+                    refreshUI();
+                    showToast('↺ Kat sıfırlandı (JSON dosyasından yüklendi)', 'info');
+                })
+                .catch(err => {
+                    showToast('❌ JSON dosyası yüklenemedi: ' + err.message, 'error');
+                });
+        }
+
+        function clearAll() {
+            if (!confirm('TÜM KATLAR sıfırlansın mı?\nJSON dosyalarından tekrar yüklenecek.')) return;
+            saveState();
+            loadDataFromJSON();
+        }
+
+        // ════════════════════════════════════════════════════════════
+        // KLAVYE KISAYOLLARI
+        // ════════════════════════════════════════════════════════════
+        function onKeyDown(e) {
+            if (e.ctrlKey && e.key === 'z') { e.preventDefault(); undo(); }
+            if (e.key === 'Escape') { selectTool('move'); connectingNode = null; needsRedraw = true; }
+            if (e.key === '+' || e.key === '=') zoomBy(0.15);
+            if (e.key === '-') zoomBy(-0.15);
+        }
+
+        // ════════════════════════════════════════════════════════════
+        // BAŞLAT
+        // ════════════════════════════════════════════════════════════
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+
+</html>

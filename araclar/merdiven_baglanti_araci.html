@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Merdiven Bağlantı Aracı - Katlar Arası Eşleştirme</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 12px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .header h1 {
+            font-size: 1.3rem;
+            background: linear-gradient(90deg, #00d4ff, #00ff88);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .header-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+        }
+
+        .header-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .header-btn.primary {
+            background: linear-gradient(135deg, #00d4ff 0%, #00ff88 100%);
+            color: #1a1a2e;
+            border: none;
+            font-weight: bold;
+        }
+
+        /* ==================== STEP 1: Upload Screen ==================== */
+        .upload-screen {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: calc(100vh - 56px);
+            gap: 40px;
+            padding: 40px;
+        }
+
+        .upload-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            border-radius: 16px;
+            padding: 40px;
+            text-align: center;
+            width: 400px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .upload-card:hover {
+            border-color: #00d4ff;
+            background: rgba(0, 212, 255, 0.05);
+            transform: translateY(-3px);
+        }
+
+        .upload-card.loaded {
+            border-color: #43e97b;
+            border-style: solid;
+            background: rgba(67, 233, 123, 0.05);
+        }
+
+        .upload-card .icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+        }
+
+        .upload-card h2 {
+            font-size: 1.2rem;
+            margin-bottom: 8px;
+        }
+
+        .upload-card p {
+            color: #888;
+            font-size: 0.9rem;
+        }
+
+        .upload-card .file-info {
+            margin-top: 12px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            font-size: 0.85rem;
+        }
+
+        .upload-card .file-info .floor-name {
+            color: #00d4ff;
+            font-weight: bold;
+        }
+
+        .upload-card .file-info .stair-count {
+            color: #43e97b;
+        }
+
+        .upload-arrow {
+            font-size: 2rem;
+            color: #555;
+        }
+
+        .start-matching-btn {
+            display: block;
+            margin: 20px auto;
+            padding: 15px 40px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, #00d4ff 0%, #00ff88 100%);
+            color: #1a1a2e;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .start-matching-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 212, 255, 0.3);
+        }
+
+        .start-matching-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* ==================== STEP 2: Matching Screen ==================== */
+        .matching-screen {
+            display: none;
+            height: calc(100vh - 56px);
+        }
+
+        .split-view {
+            display: flex;
+            height: calc(100% - 200px);
+        }
+
+        .floor-panel {
+            flex: 1;
+            position: relative;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            overflow: hidden;
+        }
+
+        .floor-panel:first-child {
+            border-right: 2px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .floor-panel .panel-header {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 10;
+        }
+
+        .floor-panel .panel-header h3 {
+            font-size: 0.95rem;
+        }
+
+        .floor-panel .panel-header .floor-badge {
+            background: linear-gradient(135deg, #00d4ff, #00ff88);
+            color: #1a1a2e;
+            padding: 3px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.8rem;
+        }
+
+        .floor-canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Matching controls at bottom */
+        .matching-controls {
+            background: rgba(0, 0, 0, 0.5);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 15px 20px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .matching-controls h3 {
+            font-size: 0.9rem;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+        }
+
+        .stair-matching-row {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 10px 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            transition: all 0.3s;
+        }
+
+        .stair-matching-row:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .stair-matching-row .stair-label {
+            min-width: 180px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stair-matching-row .stair-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #00f2fe;
+            flex-shrink: 0;
+        }
+
+        .stair-matching-row .arrow {
+            font-size: 1.3rem;
+            color: #ffc107;
+        }
+
+        .stair-matching-row select {
+            flex: 1;
+            padding: 8px 12px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        .stair-matching-row select:focus {
+            border-color: #00d4ff;
+            outline: none;
+        }
+
+        .stair-matching-row select option {
+            background: #1a1a2e;
+            color: white;
+        }
+
+        .matching-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            justify-content: flex-end;
+        }
+
+        .matching-actions button {
+            padding: 10px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .matching-actions .save-btn {
+            background: linear-gradient(135deg, #00d4ff 0%, #00ff88 100%);
+            color: #1a1a2e;
+        }
+
+        .matching-actions .save-btn:hover {
+            box-shadow: 0 5px 15px rgba(0, 212, 255, 0.3);
+        }
+
+        .matching-actions .back-btn {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        /* Highlight for stairs on canvas */
+        .no-stairs-warning {
+            background: rgba(255, 107, 107, 0.2);
+            border: 1px solid rgba(255, 107, 107, 0.5);
+            padding: 12px 20px;
+            border-radius: 8px;
+            text-align: center;
+            color: #ff6b6b;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 12px 25px;
+            border-radius: 8px;
+            display: none;
+            z-index: 1000;
+            animation: slideUp 0.3s ease;
+            font-size: 0.9rem;
+            border: 1px solid #43e97b;
+        }
+
+        .toast.error {
+            border-color: #ff4b2b;
+        }
+
+        .toast.warning {
+            border-color: #ffc107;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateX(-50%) translateY(20px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(-50%) translateY(0);
+                opacity: 1;
+            }
+        }
+
+        /* Hidden file inputs */
+        .hidden {
+            display: none;
+        }
+
+        /* Connection summary */
+        .connection-summary {
+            margin-top: 10px;
+            padding: 10px;
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 8px;
+        }
+
+        .connection-summary .conn-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 5px 0;
+            font-size: 0.85rem;
+        }
+
+        .connection-summary .conn-item .conn-arrow {
+            color: #ffc107;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <h1>🔗 Merdiven Bağlantı Aracı - Katlar Arası Eşleştirme</h1>
+        <div class="header-controls">
+            <button class="header-btn" onclick="goBack()">← Geri</button>
+            <button class="header-btn" onclick="autoLoadFromJSON()">🔄 JSON'dan Yükle</button>
+            <button class="header-btn primary" id="exportBtn" onclick="exportConnections()" style="display:none">💾
+                Bağlantıları Kaydet</button>
+        </div>
+    </div>
+
+    <!-- STEP 1: Upload Screen -->
+    <div class="upload-screen" id="uploadScreen">
+        <div>
+            <div class="upload-card" id="card1" onclick="document.getElementById('json1').click()">
+                <div class="icon">📄</div>
+                <h2>1. Kat JSON Dosyası</h2>
+                <p>İlk kat planının JSON dosyasını yükleyin</p>
+                <div class="file-info" id="info1" style="display:none">
+                    <div class="floor-name" id="floorName1"></div>
+                    <div class="stair-count" id="stairCount1"></div>
+                </div>
+            </div>
+            <input type="file" id="json1" class="hidden" accept=".json">
+        </div>
+
+        <div class="upload-arrow">↔️</div>
+
+        <div>
+            <div class="upload-card" id="card2" onclick="document.getElementById('json2').click()">
+                <div class="icon">📄</div>
+                <h2>2. Kat JSON Dosyası</h2>
+                <p>İkinci kat planının JSON dosyasını yükleyin</p>
+                <div class="file-info" id="info2" style="display:none">
+                    <div class="floor-name" id="floorName2"></div>
+                    <div class="stair-count" id="stairCount2"></div>
+                </div>
+            </div>
+            <input type="file" id="json2" class="hidden" accept=".json">
+        </div>
+
+        <br>
+        <button class="start-matching-btn" id="startBtn" onclick="startMatching()" disabled>
+            🚀 Eşleştirmeyi Başlat
+        </button>
+    </div>
+
+    <!-- STEP 2: Matching Screen -->
+    <div class="matching-screen" id="matchingScreen">
+        <div class="split-view">
+            <div class="floor-panel">
+                <div class="panel-header">
+                    <h3 id="panel1Title">Kat 1</h3>
+                    <span class="floor-badge" id="panel1Badge">Kat ?</span>
+                </div>
+                <canvas class="floor-canvas" id="canvas1"></canvas>
+            </div>
+            <div class="floor-panel">
+                <div class="panel-header">
+                    <h3 id="panel2Title">Kat 2</h3>
+                    <span class="floor-badge" id="panel2Badge">Kat ?</span>
+                </div>
+                <canvas class="floor-canvas" id="canvas2"></canvas>
+            </div>
+        </div>
+
+        <div class="matching-controls">
+            <h3>🪜 Merdiven Eşleştirme</h3>
+            <div id="matchingRows"></div>
+            <div class="matching-actions">
+                <button class="back-btn" onclick="goBackToUpload()">← Geri Dön</button>
+                <button class="save-btn" onclick="exportConnections()">💾 Bağlantıları JSON Olarak Kaydet</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // State
+        let floor1Data = null;
+        let floor2Data = null;
+        let floor1Image = null;
+        let floor2Image = null;
+        let floor1Stairs = [];
+        let floor2Stairs = [];
+        let connections = [];
+        let stairFileHandle = null; // File System Access API handle
+
+        // JSON ve resim yolları
+        const JSON_PATHS = {
+            0: '../acil_cikis_app/assets/data/zemin_kat.json',
+            1: '../acil_cikis_app/assets/data/kat_1.json'
+        };
+        const STAIR_CONNECTIONS_PATH = '../acil_cikis_app/assets/data/merdiven_baglantilari.json';
+
+        // Node colors
+        const nodeColors = {
+            room: '#764ba2',
+            corridor: '#f5576c',
+            stair: '#00f2fe',
+            exit: '#43e97b'
+        };
+
+        // JSON 1 yükleme
+        document.getElementById('json1').addEventListener('change', function (e) {
+            loadJSON(e.target.files[0], 1);
+        });
+
+        // JSON 2 yükleme
+        document.getElementById('json2').addEventListener('change', function (e) {
+            loadJSON(e.target.files[0], 2);
+        });
+
+        function loadJSON(file, slot) {
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (event) {
+                try {
+                    const data = JSON.parse(event.target.result);
+                    processJSON(data, slot);
+                } catch (err) {
+                    showToast('❌ Geçersiz JSON dosyası: ' + err.message, 'error');
+                }
+            };
+            reader.onerror = function () {
+                showToast('❌ Dosya okunamadı', 'error');
+            };
+            reader.readAsText(file);
+        }
+
+        function processJSON(data, slot) {
+            // JSON yapısını analiz et
+            let nodes = [];
+            let edges = [];
+            let floorNumber = '?';
+            let imageData = null;
+
+            if (data.floors) {
+                // Multi-floor JSON - ilk katı al
+                const floorKeys = Object.keys(data.floors);
+                if (floorKeys.length > 0) {
+                    const firstFloor = floorKeys[0];
+                    const floorInfo = data.floors[firstFloor];
+                    nodes = floorInfo.nodes || [];
+                    edges = floorInfo.edges || [];
+                    floorNumber = floorInfo.floorNumber !== undefined ? floorInfo.floorNumber : firstFloor;
+
+                    // Eğer birden fazla kat varsa, kullanıcıya kat seçtir
+                    if (floorKeys.length > 1) {
+                        const floorChoices = floorKeys.map(k => {
+                            const fn = data.floors[k].floorNumber !== undefined ? data.floors[k].floorNumber : k;
+                            const nCount = (data.floors[k].nodes || []).length;
+                            return `Kat ${fn} (${nCount} nokta)`;
+                        }).join('\n');
+
+                        const chosen = prompt(
+                            `Bu JSON birden fazla kat içeriyor. Hangi katı yüklemek istiyorsunuz?\n\n${floorChoices}\n\nKat numarasını girin:`,
+                            floorKeys[0]
+                        );
+
+                        if (chosen !== null && data.floors[chosen]) {
+                            const chosenFloor = data.floors[chosen];
+                            nodes = chosenFloor.nodes || [];
+                            edges = chosenFloor.edges || [];
+                            floorNumber = chosenFloor.floorNumber !== undefined ? chosenFloor.floorNumber : chosen;
+                        }
+                    }
+                }
+            } else if (data.nodes) {
+                // Flat JSON
+                nodes = data.nodes || [];
+                edges = data.edges || [];
+                floorNumber = data.floorNumber || '?';
+            }
+
+            // Merdivenleri bul
+            const stairs = nodes.filter(n => n.type === 'stair');
+
+            // ImageData (eğer JSON'da varsa)
+            if (data.imageData) {
+                imageData = data.imageData;
+            }
+
+            // Slot'a ata
+            if (slot === 1) {
+                floor1Data = { nodes, edges, floorNumber, imageData, rawData: data };
+                floor1Stairs = stairs;
+                updateUploadCard(1, floorNumber, stairs.length, nodes.length);
+            } else {
+                floor2Data = { nodes, edges, floorNumber, imageData, rawData: data };
+                floor2Stairs = stairs;
+                updateUploadCard(2, floorNumber, stairs.length, nodes.length);
+            }
+
+            // İkisi de yüklendiyse butonu aktive et
+            if (floor1Data && floor2Data) {
+                document.getElementById('startBtn').disabled = false;
+            }
+
+            showToast(`✅ Kat ${floorNumber} yüklendi (${stairs.length} merdiven, ${nodes.length} nokta)`);
+        }
+
+        function updateUploadCard(slot, floorNumber, stairCount, nodeCount) {
+            const card = document.getElementById('card' + slot);
+            const info = document.getElementById('info' + slot);
+            const floorName = document.getElementById('floorName' + slot);
+            const stairCountEl = document.getElementById('stairCount' + slot);
+
+            card.classList.add('loaded');
+            info.style.display = 'block';
+
+            const floorLabel = floorNumber == 0 ? 'Zemin Kat' : `${floorNumber}. Kat`;
+            floorName.textContent = `📍 ${floorLabel} (${nodeCount} nokta)`;
+            stairCountEl.textContent = `🪜 ${stairCount} merdiven bulundu`;
+        }
+
+        // Eşleştirme ekranına geç
+        function startMatching() {
+            if (!floor1Data || !floor2Data) {
+                showToast('⚠️ Lütfen iki JSON dosyası da yükleyin', 'warning');
+                return;
+            }
+
+            if (floor1Stairs.length === 0) {
+                showToast('⚠️ 1. katta merdiven bulunamadı!', 'warning');
+                return;
+            }
+            if (floor2Stairs.length === 0) {
+                showToast('⚠️ 2. katta merdiven bulunamadı!', 'warning');
+                return;
+            }
+
+            // Ekranları değiştir
+            document.getElementById('uploadScreen').style.display = 'none';
+            document.getElementById('matchingScreen').style.display = 'block';
+            document.getElementById('exportBtn').style.display = 'inline-block';
+
+            // Panel başlıklarını güncelle
+            const f1Label = floor1Data.floorNumber == 0 ? 'Zemin Kat' : `${floor1Data.floorNumber}. Kat`;
+            const f2Label = floor2Data.floorNumber == 0 ? 'Zemin Kat' : `${floor2Data.floorNumber}. Kat`;
+            document.getElementById('panel1Title').textContent = f1Label;
+            document.getElementById('panel1Badge').textContent = f1Label;
+            document.getElementById('panel2Title').textContent = f2Label;
+            document.getElementById('panel2Badge').textContent = f2Label;
+
+            // Canvas'ları çiz
+            drawFloorPlan('canvas1', floor1Data);
+            drawFloorPlan('canvas2', floor2Data);
+
+            // Eşleştirme satırlarını oluştur
+            buildMatchingRows();
+        }
+
+        function drawFloorPlan(canvasId, floorData) {
+            const canvas = document.getElementById(canvasId);
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            const ctx = canvas.getContext('2d');
+
+            // Temizle
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const nodes = floorData.nodes;
+            const edges = floorData.edges;
+
+            if (nodes.length === 0) return;
+
+            // Noktaların sınırlarını bul
+            let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+            nodes.forEach(n => {
+                minX = Math.min(minX, n.x);
+                maxX = Math.max(maxX, n.x);
+                minY = Math.min(minY, n.y);
+                maxY = Math.max(maxY, n.y);
+            });
+
+            const dataWidth = maxX - minX || 1;
+            const dataHeight = maxY - minY || 1;
+            const padding = 60;
+            const availW = canvas.width - padding * 2;
+            const availH = canvas.height - padding * 2;
+            const scale = Math.min(availW / dataWidth, availH / dataHeight);
+            const offsetX = padding + (availW - dataWidth * scale) / 2;
+            const offsetY = padding + 30 + (availH - dataHeight * scale) / 2;
+
+            function tx(x) { return (x - minX) * scale + offsetX; }
+            function ty(y) { return (y - minY) * scale + offsetY; }
+
+            // Bağlantıları çiz
+            ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+            ctx.lineWidth = 1.5;
+            edges.forEach(edge => {
+                const from = nodes.find(n => n.id === edge.from);
+                const to = nodes.find(n => n.id === edge.to);
+                if (from && to) {
+                    ctx.beginPath();
+                    ctx.moveTo(tx(from.x), ty(from.y));
+                    ctx.lineTo(tx(to.x), ty(to.y));
+                    ctx.stroke();
+                }
+            });
+
+            // Noktaları çiz
+            nodes.forEach(node => {
+                const x = tx(node.x);
+                const y = ty(node.y);
+                const isStair = node.type === 'stair';
+                const radius = isStair ? 18 : 12;
+
+                // Merdivenlere glow efekti
+                if (isStair) {
+                    ctx.beginPath();
+                    ctx.arc(x, y, 28, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(0,242,254,0.15)';
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.arc(x, y, 23, 0, Math.PI * 2);
+                    ctx.strokeStyle = 'rgba(0,242,254,0.4)';
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([4, 4]);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+
+                ctx.beginPath();
+                ctx.arc(x, y, radius, 0, Math.PI * 2);
+                ctx.fillStyle = nodeColors[node.type] || '#888';
+                ctx.fill();
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // İkon
+                ctx.font = isStair ? '14px Arial' : '10px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#fff';
+                const icons = { room: '🚪', corridor: '•', stair: '🪜', exit: '🚨' };
+                ctx.fillText(icons[node.type] || '•', x, y);
+
+                // İsim
+                ctx.font = isStair ? 'bold 11px Arial' : '9px Arial';
+                ctx.fillStyle = isStair ? '#00f2fe' : 'rgba(255,255,255,0.7)';
+                ctx.fillText(node.name || node.id, x, y + radius + 14);
+            });
+        }
+
+        function buildMatchingRows() {
+            const container = document.getElementById('matchingRows');
+
+            if (floor1Stairs.length === 0 || floor2Stairs.length === 0) {
+                container.innerHTML = '<div class="no-stairs-warning">⚠️ Bir veya iki katta merdiven bulunamadı!</div>';
+                return;
+            }
+
+            const f1Label = floor1Data.floorNumber == 0 ? 'Zemin Kat' : `Kat ${floor1Data.floorNumber}`;
+            const f2Label = floor2Data.floorNumber == 0 ? 'Zemin Kat' : `Kat ${floor2Data.floorNumber}`;
+
+            let html = '';
+
+            floor1Stairs.forEach((stair, i) => {
+                html += `
+                    <div class="stair-matching-row" id="row_${i}">
+                        <div class="stair-label">
+                            <span class="stair-dot"></span>
+                            <strong>${f1Label} → ${stair.name || stair.id}</strong>
+                        </div>
+                        <span class="arrow">➜</span>
+                        <select id="match_${i}" onchange="updateConnections()">
+                            <option value="">-- Eşleşme yok --</option>
+                            ${floor2Stairs.map(s2 => `
+                                <option value="${s2.id}">${f2Label} → ${s2.name || s2.id}</option>
+                            `).join('')}
+                        </select>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function updateConnections() {
+            connections = [];
+            floor1Stairs.forEach((stair1, i) => {
+                const select = document.getElementById('match_' + i);
+                const stair2Id = select.value;
+                if (stair2Id) {
+                    const stair2 = floor2Stairs.find(s => s.id === stair2Id);
+                    if (stair2) {
+                        connections.push({
+                            stair1Id: stair1.id,
+                            stair1Name: stair1.name || stair1.id,
+                            floor1: floor1Data.floorNumber,
+                            stair2Id: stair2.id,
+                            stair2Name: stair2.name || stair2.id,
+                            floor2: floor2Data.floorNumber
+                        });
+                    }
+                }
+            });
+        }
+
+        async function exportConnections() {
+            updateConnections();
+
+            if (connections.length === 0) {
+                showToast('⚠️ Hiçbir merdiven eşleştirilmedi!', 'warning');
+                return;
+            }
+
+            const exportData = {
+                version: "2.0",
+                createdAt: new Date().toISOString(),
+                description: "Katlar arası merdiven bağlantıları",
+                floor1: {
+                    floorNumber: floor1Data.floorNumber,
+                    nodeCount: floor1Data.nodes.length,
+                    stairCount: floor1Stairs.length
+                },
+                floor2: {
+                    floorNumber: floor2Data.floorNumber,
+                    nodeCount: floor2Data.nodes.length,
+                    stairCount: floor2Stairs.length
+                },
+                stairConnections: connections
+            };
+
+            const dataStr = JSON.stringify(exportData, null, 2);
+
+            try {
+                if ('showSaveFilePicker' in window) {
+                    if (!stairFileHandle) {
+                        stairFileHandle = await window.showSaveFilePicker({
+                            suggestedName: 'merdiven_baglantilari.json',
+                            types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }]
+                        });
+                    }
+                    const writable = await stairFileHandle.createWritable();
+                    await writable.write(dataStr);
+                    await writable.close();
+                    showToast(`✅ ${connections.length} bağlantı kaydedildi!`);
+                } else {
+                    const blob = new Blob([dataStr], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'merdiven_baglantilari.json';
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    showToast(`✅ ${connections.length} bağlantı indirildi!`);
+                }
+            } catch (err) {
+                if (err.name !== 'AbortError') showToast('❌ Kaydetme hatası: ' + err.message, 'error');
+            }
+        }
+
+        function goBack() {
+            window.history.back();
+        }
+
+        function goBackToUpload() {
+            document.getElementById('matchingScreen').style.display = 'none';
+            document.getElementById('uploadScreen').style.display = 'flex';
+            document.getElementById('exportBtn').style.display = 'none';
+        }
+
+        // ═══ OTOMATİK JSON YÜKLEME ═══
+        async function autoLoadFromJSON() {
+            try {
+                // Zemin kat
+                const resp0 = await fetch(JSON_PATHS[0]);
+                if (resp0.ok) {
+                    const data0 = await resp0.json();
+                    processJSON(data0, 1);
+                }
+                // 1. kat
+                const resp1 = await fetch(JSON_PATHS[1]);
+                if (resp1.ok) {
+                    const data1 = await resp1.json();
+                    processJSON(data1, 2);
+                }
+
+                // Mevcut bağlantıları yükle
+                try {
+                    const stairResp = await fetch(STAIR_CONNECTIONS_PATH);
+                    if (stairResp.ok) {
+                        const stairData = await stairResp.json();
+                        if (stairData.stairConnections) {
+                            connections = stairData.stairConnections;
+                        }
+                    }
+                } catch (e) { console.warn('Merdiven bağlantıları yüklenemedi:', e); }
+
+                // İkisi de yüklendiyse otomatik eşleştirme ekranına geç
+                if (floor1Data && floor2Data) {
+                    startMatching();
+                    // Mevcut bağlantıları UI'da göster
+                    if (connections.length > 0) applyExistingConnections();
+                }
+            } catch (err) {
+                console.error('Otomatik yükleme hatası:', err);
+                showToast('⚠️ Otomatik yükleme başarısız — manuel yükleyin', 'warning');
+            }
+        }
+
+        // Mevcut bağlantıları selectlere uygula
+        function applyExistingConnections() {
+            connections.forEach((conn, i) => {
+                // floor1Stairs'de bu bağlantıya ait merdiveni bul
+                const stairIdx = floor1Stairs.findIndex(s => s.id === conn.stair1Id);
+                if (stairIdx !== -1) {
+                    const select = document.getElementById('match_' + stairIdx);
+                    if (select) select.value = conn.stair2Id;
+                }
+            });
+        }
+
+        // Window resize
+        window.addEventListener('resize', () => {
+            if (document.getElementById('matchingScreen').style.display === 'block') {
+                drawFloorPlan('canvas1', floor1Data);
+                drawFloorPlan('canvas2', floor2Data);
+            }
+        });
+
+        // Toast
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast' + (type !== 'success' ? ' ' + type : '');
+            toast.style.display = 'block';
+            setTimeout(() => { toast.style.display = 'none'; }, 3000);
+        }
+
+        // Sayfa yüklenince otomatik olarak JSON'ları yükle
+        window.addEventListener('DOMContentLoaded', autoLoadFromJSON);
+    </script>
+</body>
+
+</html>

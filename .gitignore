@@ -1,0 +1,19 @@
+# IDE & OS
+.idea/
+.vscode/
+*.swp
+*.DS_Store
+
+# Flutter build artifacts
+acil_cikis_app/.dart_tool/
+acil_cikis_app/.idea/
+acil_cikis_app/build/
+acil_cikis_app/.packages
+acil_cikis_app/.pub/
+acil_cikis_app/.pub-cache/
+
+# Python / temp
+__pycache__/
+*.pyc
+temp_*.py
+temp_*.txt
