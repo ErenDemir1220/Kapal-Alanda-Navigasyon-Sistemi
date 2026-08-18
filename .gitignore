@@ -21,6 +21,11 @@ dokuman/
 yedekler/
 temp_*
 
+# Private academic records and institution-specific source plans
+SONUC_RAPORU.md
+SONUC_RAPORU.tex
+kat_planlari/
+
 # Python
 __pycache__/
 *.pyc

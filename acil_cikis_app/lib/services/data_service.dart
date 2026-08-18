@@ -43,7 +43,7 @@ class DataService {
             .toList();
 
     return Building(
-      name: 'Biruni Üniversitesi',
+      name: 'Demo Building',
       floors: floors,
       stairConnections: stairConnectionsList,
     );

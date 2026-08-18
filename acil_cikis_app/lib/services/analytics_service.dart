@@ -85,7 +85,7 @@ class AnalyticsService {
     );
     _metrics.add(metric);
     debugPrint(
-      '📊 [Analytics] #${metric.id}: ${executionTimeUs}µs | ${totalDistance.toStringAsFixed(1)}m | Düğüm: $nodesExpanded | Başarılı: $success',
+      '📊 [Analytics] #${metric.id}: $executionTimeUsµs | ${totalDistance.toStringAsFixed(1)}m | Düğüm: $nodesExpanded | Başarılı: $success',
     );
   }
 

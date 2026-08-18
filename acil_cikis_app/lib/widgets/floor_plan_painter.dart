@@ -7,7 +7,7 @@ import '../utils/app_colors.dart';
 
 /// Koordinat dönüşüm bilgilerini tutan yardımcı sınıf.
 /// paint() ve findNodeAtPosition() arasında mantık tekrarını önler.
-class _TransformData {
+class FloorPlanTransformData {
   final double sc;
   final double offsetX;
   final double offsetY;
@@ -20,7 +20,7 @@ class _TransformData {
   final Offset nodeCorrectionOffset;
   final bool hasImage;
 
-  const _TransformData({
+  const FloorPlanTransformData({
     required this.sc,
     required this.offsetX,
     required this.offsetY,
@@ -68,7 +68,7 @@ class FloorPlanPainter extends CustomPainter {
   });
 
   /// Node sınırlarını ve dönüşüm verilerini dışarıdan da erişilebilir şekilde hesaplar.
-  static _TransformData? calculateTransform({
+  static FloorPlanTransformData? calculateTransform({
     required Floor floor,
     required Size canvasSize,
     ui.Image? backgroundImage,
@@ -91,8 +91,8 @@ class FloorPlanPainter extends CustomPainter {
     Offset nodeCorrectionOffset = Offset.zero;
 
     if (backgroundImage != null) {
-      final imgW = backgroundImage!.width.toDouble();
-      final imgH = backgroundImage!.height.toDouble();
+      final imgW = backgroundImage.width.toDouble();
+      final imgH = backgroundImage.height.toDouble();
       sourceMinX = 0;
       sourceMinY = 0;
       dataWidth = imgW;
@@ -137,7 +137,7 @@ class FloorPlanPainter extends CustomPainter {
     final offsetX = padding + (availW - dataWidth * sc) / 2;
     final offsetY = padding + (availH - dataHeight * sc) / 2;
 
-    return _TransformData(
+    return FloorPlanTransformData(
       sc: sc,
       offsetX: offsetX,
       offsetY: offsetY,

@@ -1,3 +1,5 @@
+// ignore_for_file: avoid_print
+
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,7 +48,7 @@ void main() {
         .toList();
 
     building = Building(
-      name: 'Test',
+      name: 'Demo Building',
       floors: floors,
       stairConnections: stairConns,
     );
@@ -68,56 +70,11 @@ void main() {
       );
     }
 
-    print('\n╔══════════════════════════════════════════════════════════╗');
-    print('║              ÇIKIŞLAR                                    ║');
-    print('╚══════════════════════════════════════════════════════════╝');
-    for (final exit in building.allExits) {
-      print('${exit.name}(K${exit.floor}) [${exit.x},${exit.y}]');
-    }
-
-    // Test: Merdiven 4 (K1) - orta-alt bölge
-    print('\n╔══════════════════════════════════════════════════════════╗');
-    print('║    TEST: Merdiven 4 (Kat 1) → En Yakın Çıkış            ║');
-    print('╚══════════════════════════════════════════════════════════╝');
-
-    final result = service.findRouteToNearestExit('stair_1_1770732561645');
+    // Test: Merdiven 1 (Kat 1)
+    final result = service.findRouteToNearestExit('stair_1_1');
     print(
       'Sonuç: ${result.success ? "✅" : "❌"} mesafe: ${result.totalDistance}',
     );
-    print(
-      'Rota: ${result.path.map((n) => "${n.name}(K${n.floor})[${n.x},${n.y}]").join(" → ")}',
-    );
-
-    // Test: Merdiven 1 (K1) - sol-alt bölge
-    print('\n╔══════════════════════════════════════════════════════════╗');
-    print('║    TEST: Merdiven 1 (Kat 1) → En Yakın Çıkış            ║');
-    print('╚══════════════════════════════════════════════════════════╝');
-
-    final result2 = service.findRouteToNearestExit('stair_1_1770732558651');
-    print(
-      'Sonuç: ${result2.success ? "✅" : "❌"} mesafe: ${result2.totalDistance}',
-    );
-    print(
-      'Rota: ${result2.path.map((n) => "${n.name}(K${n.floor})[${n.x},${n.y}]").join(" → ")}',
-    );
-
-    // Test: Koridor 11 (K1) - orta bölge
-    print('\n╔══════════════════════════════════════════════════════════╗');
-    print('║    TEST: Koridor 11 (Kat 1) → En Yakın Çıkış            ║');
-    print('╚══════════════════════════════════════════════════════════╝');
-
-    final result3 = service.findRouteToNearestExit('corridor_1_1770732577023');
-    print(
-      'Sonuç: ${result3.success ? "✅" : "❌"} mesafe: ${result3.totalDistance}',
-    );
-    print(
-      'Rota: ${result3.path.map((n) => "${n.name}(K${n.floor})[${n.x},${n.y}]").join(" → ")}',
-    );
-
-    // Her node için komşu edge bilgisi
-    print('\n╔══════════════════════════════════════════════════════════╗');
-    print('║    ZEMİN KAT ÇIKIŞ MESAFELERI (her merdivenden)          ║');
-    print('╚══════════════════════════════════════════════════════════╝');
 
     // Zemin kat merdivenleri
     final zeminStairs = building.getNodesOnFloor(0).where((n) => n.isStair);

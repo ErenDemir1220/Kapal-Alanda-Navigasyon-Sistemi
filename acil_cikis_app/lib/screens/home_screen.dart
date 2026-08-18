@@ -276,7 +276,7 @@ class _HomeScreenState extends State<HomeScreen>
 
                 // Versiyon
                 const Text(
-                  'v1.0 • Biruni Üniversitesi • TÜBİTAK Projesi',
+                  'v1.0 • Indoor Navigation Prototype',
                   style: TextStyle(color: Colors.white24, fontSize: 11),
                 ),
               ],

@@ -1,0 +1,387 @@
+{
+  "version": "2.0",
+  "createdAt": "2026-08-18T18:00:00.000Z",
+  "building": "Demo Bina",
+  "floors": {
+    "1": {
+      "floorNumber": 1,
+      "nodes": [
+        {
+          "id": "stair_1_1",
+          "name": "Kuzey Merdiveni (1. Kat)",
+          "type": "stair",
+          "x": 300,
+          "y": 250,
+          "floor": 1
+        },
+        {
+          "id": "stair_1_2",
+          "name": "Güney Merdiveni (1. Kat)",
+          "type": "stair",
+          "x": 700,
+          "y": 750,
+          "floor": 1
+        },
+        {
+          "id": "corr_1_1",
+          "name": "1. Kat Batı Koridoru",
+          "type": "corridor",
+          "x": 200,
+          "y": 500,
+          "floor": 1
+        },
+        {
+          "id": "corr_1_2",
+          "name": "1. Kat Kuzeybatı Koridoru",
+          "type": "corridor",
+          "x": 300,
+          "y": 350,
+          "floor": 1
+        },
+        {
+          "id": "corr_1_3",
+          "name": "1. Kat Kuzey Koridoru",
+          "type": "corridor",
+          "x": 500,
+          "y": 350,
+          "floor": 1
+        },
+        {
+          "id": "corr_1_4",
+          "name": "1. Kat Kuzeydoğu Koridoru",
+          "type": "corridor",
+          "x": 700,
+          "y": 350,
+          "floor": 1
+        },
+        {
+          "id": "corr_1_5",
+          "name": "1. Kat Merkez Koridor",
+          "type": "corridor",
+          "x": 500,
+          "y": 500,
+          "floor": 1
+        },
+        {
+          "id": "corr_1_6",
+          "name": "1. Kat Güneybatı Koridoru",
+          "type": "corridor",
+          "x": 300,
+          "y": 650,
+          "floor": 1
+        },
+        {
+          "id": "corr_1_7",
+          "name": "1. Kat Güney Koridoru",
+          "type": "corridor",
+          "x": 500,
+          "y": 650,
+          "floor": 1
+        },
+        {
+          "id": "corr_1_8",
+          "name": "1. Kat Güneydoğu Koridoru",
+          "type": "corridor",
+          "x": 700,
+          "y": 650,
+          "floor": 1
+        },
+        {
+          "id": "corr_1_9",
+          "name": "1. Kat Doğu Koridoru",
+          "type": "corridor",
+          "x": 800,
+          "y": 500,
+          "floor": 1
+        },
+        {
+          "id": "room_1_201",
+          "name": "Yazılım Laboratuvarı 1-01",
+          "type": "room",
+          "x": 200,
+          "y": 250,
+          "floor": 1
+        },
+        {
+          "id": "room_1_202",
+          "name": "Derslik 1-02",
+          "type": "room",
+          "x": 500,
+          "y": 200,
+          "floor": 1
+        },
+        {
+          "id": "room_1_203",
+          "name": "Derslik 1-03",
+          "type": "room",
+          "x": 800,
+          "y": 250,
+          "floor": 1
+        },
+        {
+          "id": "room_1_204",
+          "name": "Çalışma Salonu 1-04",
+          "type": "room",
+          "x": 350,
+          "y": 500,
+          "floor": 1
+        },
+        {
+          "id": "room_1_205",
+          "name": "Kütüphane / Okuma Salonu",
+          "type": "room",
+          "x": 650,
+          "y": 500,
+          "floor": 1
+        },
+        {
+          "id": "room_1_206",
+          "name": "Donanım Laboratuvarı 1-06",
+          "type": "room",
+          "x": 200,
+          "y": 750,
+          "floor": 1
+        },
+        {
+          "id": "room_1_207",
+          "name": "Derslik 1-07",
+          "type": "room",
+          "x": 500,
+          "y": 800,
+          "floor": 1
+        },
+        {
+          "id": "room_1_208",
+          "name": "Seminer Odası 1-08",
+          "type": "room",
+          "x": 800,
+          "y": 750,
+          "floor": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "corr_1_1",
+          "to": "corr_1_2",
+          "distance": 180
+        },
+        {
+          "from": "corr_1_2",
+          "to": "corr_1_1",
+          "distance": 180
+        },
+        {
+          "from": "corr_1_1",
+          "to": "corr_1_6",
+          "distance": 180
+        },
+        {
+          "from": "corr_1_6",
+          "to": "corr_1_1",
+          "distance": 180
+        },
+        {
+          "from": "corr_1_1",
+          "to": "room_1_204",
+          "distance": 150
+        },
+        {
+          "from": "room_1_204",
+          "to": "corr_1_1",
+          "distance": 150
+        },
+        {
+          "from": "room_1_204",
+          "to": "corr_1_5",
+          "distance": 150
+        },
+        {
+          "from": "corr_1_5",
+          "to": "room_1_204",
+          "distance": 150
+        },
+        {
+          "from": "corr_1_5",
+          "to": "room_1_205",
+          "distance": 150
+        },
+        {
+          "from": "room_1_205",
+          "to": "corr_1_5",
+          "distance": 150
+        },
+        {
+          "from": "room_1_205",
+          "to": "corr_1_9",
+          "distance": 150
+        },
+        {
+          "from": "corr_1_9",
+          "to": "room_1_205",
+          "distance": 150
+        },
+        {
+          "from": "corr_1_2",
+          "to": "stair_1_1",
+          "distance": 100
+        },
+        {
+          "from": "stair_1_1",
+          "to": "corr_1_2",
+          "distance": 100
+        },
+        {
+          "from": "corr_1_2",
+          "to": "corr_1_3",
+          "distance": 200
+        },
+        {
+          "from": "corr_1_3",
+          "to": "corr_1_2",
+          "distance": 200
+        },
+        {
+          "from": "corr_1_3",
+          "to": "corr_1_4",
+          "distance": 200
+        },
+        {
+          "from": "corr_1_4",
+          "to": "corr_1_3",
+          "distance": 200
+        },
+        {
+          "from": "corr_1_4",
+          "to": "corr_1_9",
+          "distance": 180
+        },
+        {
+          "from": "corr_1_9",
+          "to": "corr_1_4",
+          "distance": 180
+        },
+        {
+          "from": "corr_1_6",
+          "to": "corr_1_7",
+          "distance": 200
+        },
+        {
+          "from": "corr_1_7",
+          "to": "corr_1_6",
+          "distance": 200
+        },
+        {
+          "from": "corr_1_7",
+          "to": "corr_1_8",
+          "distance": 200
+        },
+        {
+          "from": "corr_1_8",
+          "to": "corr_1_7",
+          "distance": 200
+        },
+        {
+          "from": "corr_1_8",
+          "to": "stair_1_2",
+          "distance": 100
+        },
+        {
+          "from": "stair_1_2",
+          "to": "corr_1_8",
+          "distance": 100
+        },
+        {
+          "from": "corr_1_8",
+          "to": "corr_1_9",
+          "distance": 180
+        },
+        {
+          "from": "corr_1_9",
+          "to": "corr_1_8",
+          "distance": 180
+        },
+        {
+          "from": "corr_1_3",
+          "to": "corr_1_5",
+          "distance": 150
+        },
+        {
+          "from": "corr_1_5",
+          "to": "corr_1_3",
+          "distance": 150
+        },
+        {
+          "from": "corr_1_7",
+          "to": "corr_1_5",
+          "distance": 150
+        },
+        {
+          "from": "corr_1_5",
+          "to": "corr_1_7",
+          "distance": 150
+        },
+        {
+          "from": "room_1_201",
+          "to": "corr_1_2",
+          "distance": 141
+        },
+        {
+          "from": "corr_1_2",
+          "to": "room_1_201",
+          "distance": 141
+        },
+        {
+          "from": "room_1_202",
+          "to": "corr_1_3",
+          "distance": 150
+        },
+        {
+          "from": "corr_1_3",
+          "to": "room_1_202",
+          "distance": 150
+        },
+        {
+          "from": "room_1_203",
+          "to": "corr_1_4",
+          "distance": 141
+        },
+        {
+          "from": "corr_1_4",
+          "to": "room_1_203",
+          "distance": 141
+        },
+        {
+          "from": "room_1_206",
+          "to": "corr_1_6",
+          "distance": 141
+        },
+        {
+          "from": "corr_1_6",
+          "to": "room_1_206",
+          "distance": 141
+        },
+        {
+          "from": "room_1_207",
+          "to": "corr_1_7",
+          "distance": 150
+        },
+        {
+          "from": "corr_1_7",
+          "to": "room_1_207",
+          "distance": 150
+        },
+        {
+          "from": "room_1_208",
+          "to": "corr_1_8",
+          "distance": 141
+        },
+        {
+          "from": "corr_1_8",
+          "to": "room_1_208",
+          "distance": 141
+        }
+      ]
+    }
+  },
+  "stairConnections": []
+}

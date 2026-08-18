@@ -1,133 +1,112 @@
-# Afet Durumlarında Konuma Dayalı Acil Çıkış Yönlendirme Sistemi (TÜBİTAK 2209-A)
+# Indoor Emergency Route Prototype
 
-Bu proje; TÜBİTAK 2209-A Üniversitesi Öğrencileri Araştırma Projeleri Destekleme Programı kapsamında, Biruni Üniversitesi bünyesinde geliştirilmiş akademik ve uygulamalı bir araştırmadır.
+A Flutter prototype for visualising evacuation routes across a multi-floor
+building graph. Floor-plan nodes and edges are stored as JSON, stair pairs join
+the floor graphs, and the application calculates the lowest-cost path from a
+selected location to any available exit.
 
----
+The repository also contains browser-based calibration utilities used to place
+nodes on a floor-plan image and export the graph data consumed by the app.
 
-## 👨‍🏫 Proje Künyesi
+## What the prototype demonstrates
 
-- **Destekleyen Program**: TÜBİTAK 2209-A Üniversitesi Öğrencileri Araştırma Projeleri
-- **Üniversite**: Biruni Üniversitesi
-- **Danışman**: Arş. Gör. Hazal Nur Marim Akpınar
-- **Geliştirici**: Eren Demir
+- modelling corridors, stairs and exits as a weighted graph;
+- global Dijkstra routing across floor boundaries;
+- excluding blocked or hazardous nodes during route calculation;
+- step-by-step directions and route drawing with `CustomPainter`;
+- graph connectivity and route regression tests;
+- optional BLE scanning and RSSI-distance experiments;
+- offline-first loading of bundled floor data;
+- exporting routing metrics as CSV or JSON.
 
----
-
-## 🎯 Projenin Amacı ve Önemi
-
-Büyük ve karmaşık binalarda (üniversite kampüsleri, hastaneler, alışveriş merkezleri, havalimanları vb.) yangın, deprem veya acil durumlarda tahliye süreçleri hayati önem taşır:
-- Standart acil çıkış yönlendirme tabelaları duman, panik veya yetersiz görüş nedeniyle gözden kaçabilir.
-- Kullanıcılar binanın düzenine yabancı olduğunda yanlış veya kapalı çıkışlara yönelebilir.
-- Çıkış rotası hesaplanırken katlar arası merdiven geçişlerinin ve en yakın çıkış kapısının anlık olarak belirlenmesi gerekir.
-
-**Afet Durumlarında Konuma Dayalı Acil Çıkış Yönlendirme Sistemi**, kullanıcının bulunduğu katı ve konumu tespit ederek, çok katlı graph (çizge) teorisi ve Dijkstra algoritması ile en kısa ve güvenli acil çıkış yolunu Flutter tabanlı mobil arayüzde dinamik olarak çizer.
-
----
-
-## 🌟 Ana Bileşenler ve Özellikler
-
-### 1. Flutter Mobil Navigasyon Uygulaması (`acil_cikis_app/`)
-- **Çok Katlı Yol Bulma Algoritması (`pathfinding_service.dart`)**:
-  - Binadaki koridorlar, odalar ve çıkış kapıları düğüm (node), aralarındaki yollar ise kenar (edge) olarak modellenir.
-  - Merdiven geçişleri katlar arası özel dikey kenarlarla (`stair_connections.json`) bağlanır.
-  - Dijkstra algoritması ile kullanıcının konumundan en yakın acil çıkış kapısına olan optimum rota milisaniyeler seviyesinde hesaplanır.
-- **CustomPainter Görselleştirme (`floor_plan_painter.dart`)**:
-  - Kat krokileri üzerinde kullanıcının anlık konumu, merdiven geçiş noktaları, acil çıkış kapıları ve çizilen yeşil/kırmızı yönlendirme rotası yüksek performansla işlenir.
-- **Modüler Yapı**:
-  - `models/`: `building.dart`, `floor.dart`, `node.dart`, `edge.dart`
-  - `screens/`: `home_screen.dart`, `floor_plan_screen.dart`, `analytics_screen.dart`
-  - `services/`: `pathfinding_service.dart`, `positioning_service.dart`, `sync_service.dart`, `data_service.dart`
-
-### 2. Web Tabanlı İnteraktif Kalibrasyon Araçları (`araclar/`)
-Bina mimari planlarını mobil uygulamada kullanılabilir hale getirmek için geliştirilmiş HTML5 Canvas tabanlı web araçları:
-- `kalibrasyon.html`: Kat kroki görseli üzerinde düğüm (node) noktalarını sürükle-bırak yöntemiyle işaretleme, koordinatlandırma ve kalibre etme aracı.
-- `kroki_isaretleme_araci.html`: Koridor ve çıkış yollarını düğümler arası kenarlar olarak bağlama aracı.
-- `merdiven_baglanti_araci.html`: Zemin kat ile 1. kat arasındaki merdiven geçiş noktalarını eşleştirme aracı.
-- Araçlardan dışa aktarılan JSON dosyaları (`zemin_kat.json`, `kat_1.json`, `stair_connections.json`) uygulamanın veri tabanını oluşturur.
-
-### 3. Akademik Raporlama ve Dokümantasyon
-- `SONUC_RAPORU.tex`: TÜBİTAK 2209-A standartlarına uygun olarak hazırlanmış LaTeX formatlı akademik sonuç raporu.
-- `SONUC_RAPORU.md`: Raporun tam metin Markdown versiyonu.
-- `dokuman/`: İlgili teknik yazılar, kroki çizim görselleri ve belge içerikleri.
-
----
-
-## 🏗️ Sistem Mimarisi
+## Architecture
 
 ```text
-[ HTML5 Canvas Kalibrasyon Araçları (araclar/) ]
-                │
-                │ (Kat Krokisi İşaretleme & Export)
-                ▼
-  [ JSON Çizge Veri Deposu (assets/data/) ]
-   ├── zemin_kat.json
-   ├── kat_1.json
-   └── stair_connections.json
-                │
-                ▼
-   [ Flutter Mobil Uygulaması (acil_cikis_app/) ]
-                │
-                ├──> [ PathfindingService ] ──> Dijkstra Çok Katlı Rota Hesabı
-                ├──> [ PositioningService ]  ──> Konum & Kat Tespiti
-                └──> [ FloorPlanPainter ]    ──> CustomPainter Kat Rota Çizimi
+Calibration tools (HTML canvas)
+              |
+              v
+Floor JSON + stair connections
+              |
+              v
+Flutter DataService ---- Building graph
+                              |
+                              v
+                    PathfindingService
+                              |
+                 +------------+------------+
+                 |                         |
+          route instructions        CustomPainter map
 ```
 
----
+The public demo does not call a placeholder cloud service. Remote synchronising
+is disabled until real endpoints are configured; bundled assets remain the
+deterministic fallback.
 
-## 📁 Detaylı Proje Yapısı
+## Repository layout
 
 ```text
-Tubitak Projesi/
-├── acil_cikis_app/                      # Flutter Mobil Uygulaması
-│   ├── lib/
-│   │   ├── main.dart                    # Uygulama başlangıç noktası
-│   │   ├── models/                      # Building, Floor, Node, Edge veri modelleri
-│   │   ├── screens/                     # Ana ekran, kat planı ve analiz ekranları
-│   │   ├── services/                    # Dijkstra yol bulma, konum ve senkronizasyon servisleri
-│   │   ├── utils/                       # Renkler ve stil sabitleri
-│   │   └── widgets/                     # CustomPainter harita çizim bileşeni
-│   ├── assets/
-│   │   ├── data/                        # Kat düğüm ve merdiven JSON dosyaları
-│   │   └── images/                      # Kat harita görsel krokileri
-│   ├── test/                            # Yol bulma ve çizge entegrasyon testleri
-│   └── pubspec.yaml
-├── araclar/                             # Web tabanlı harita kalibrasyon araçları
-│   ├── kalibrasyon.html                 # Kat düğüm noktaları kalibrasyon sayfası
-│   ├── kroki_isaretleme_araci.html       # Kroki yol işaretleme aracı
-│   └── merdiven_baglanti_araci.html     # Katlar arası merdiven bağlama aracı
-├── kat_planlari/                        # Orijinal mimari kat görselleri
-├── dokuman/                             # Proje metin içerikleri ve sunum belgeleri
-├── SONUC_RAPORU.tex                     # Akademik LaTeX TÜBİTAK Sonuç Raporu
-├── SONUC_RAPORU.md                      # Akademik Markdown TÜBİTAK Sonuç Raporu
-└── README.md
+acil_cikis_app/
+  lib/models/                  Graph entities
+  lib/services/                Loading, routing, positioning and analytics
+  lib/screens/                 Main, floor-plan and metrics screens
+  lib/widgets/                 Map and route painter
+  assets/data/                 Two-floor sample graph
+  assets/images/               Demo floor-plan images
+  test/                        Routing, connectivity and widget tests
+araclar/                       Browser-based calibration utilities
+sekil_*.jpeg                   Application screenshots used in this README set
 ```
 
----
+Academic forms, personal records, source-plan duplicates, temporary extraction
+files and generated build output are excluded from the public Git tree.
 
-## 🚀 Kurulum ve Çalıştırma Rehberi
+## Technology
 
-### 1. Mobil Uygulamayı Çalıştırma (Flutter)
+- Flutter 3.35 / Dart 3.9
+- `CustomPainter` for map rendering
+- `flutter_blue_plus` for optional BLE experiments
+- `shared_preferences` for local settings
+- Flutter's unit and widget testing libraries
 
-```bash
-# Flutter uygulamasının bulunduğu klasöre gidin
+## Run locally
+
+```powershell
 cd acil_cikis_app
-
-# Bağımlılıkları çekin
 flutter pub get
-
-# Bağlı cihazda veya emülatörde çalıştırın
 flutter run
 ```
 
-### 2. Kalibrasyon Araçlarını Kullanma
+The app supports the platforms generated by the checked-in Flutter project.
+Bluetooth behaviour varies by platform and requires the corresponding runtime
+permissions and compatible hardware.
 
-1. `araclar/kalibrasyon.html` dosyasını tarayıcınızda (Chrome, Edge vb.) açın.
-2. Mimari kroki görselini yükleyin ve düğüm noktalarını sürükleyerek koridor/çıkışlara yerleştirin.
-3. **"📦 Tüm Katları Export Et"** butonuna basarak JSON dosyalarını bilgisayarınıza indirin.
-4. İndirilen JSON dosyalarını `acil_cikis_app/assets/data/` klasörüne kopyalayarak harita verisini güncelleyin.
+## Verification
 
----
+```powershell
+cd acil_cikis_app
+flutter analyze
+flutter test
+```
 
-## 📄 Lisans
+The routing tests cover same-floor paths, cross-floor paths, unreachable exits
+and connectivity from the bundled nodes.
 
-Bu proje akademik araştırma ve lisans projesi olarak hazırlanmıştır. **MIT** Lisansı altında açık kaynak olarak sunulmaktadır.
+## BLE status
+
+The positioning service scans for real Bluetooth devices and contains the distance and trilateration calculations needed for a beacon experiment. However, the beacon coordinate mapping is currently simulated for demonstration purposes. When fewer than three usable signals are available, or when the platform does not support scanning, the UI deliberately falls back to full simulation. Real-world deployment requires site-specific beacon hardware calibration.
+
+## Floor Plans
+
+The floor plan images included in this repository are generic synthetic demo blueprints designed solely to demonstrate the pathfinding algorithms. They do not represent any real institution or building.
+
+## Safety scope
+
+This repository is a research and portfolio prototype. It is not a certified
+life-safety system and must not be used as the sole evacuation mechanism in a
+real building. Production use would require audited floor data, redundant
+positioning, device testing, fail-safe behaviour and approval by the relevant
+safety authorities.
+
+## License
+
+Released under the MIT License. See [LICENSE](LICENSE).

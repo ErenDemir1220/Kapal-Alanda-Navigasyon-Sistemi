@@ -85,8 +85,9 @@ class PositioningService {
         pow(y3, 2).toDouble();
 
     final denominator = (A * E - B * D);
-    if (denominator == 0)
+    if (denominator == 0) {
       return null; // Beaconlar doğrusal (colinear) dizilmişse kesişim bulunamaz
+    }
 
     final double x = (C * E - F * B) / denominator;
     final double y = (A * F - C * D) / denominator;
@@ -244,8 +245,9 @@ class PositioningService {
         final txPower = txPowerData[entry.key] ?? -59;
         final dist = calculateDistance(entry.value.round(), txPower);
         distances.add(dist);
+        final maskedMac = entry.key.length > 5 ? "${entry.key.substring(0, 5)}...***" : "***";
         debugPrint(
-          "  📡 ${entry.key}: RSSI=${entry.value.toStringAsFixed(1)} → ${dist.toStringAsFixed(2)}m",
+          "  📡 $maskedMac: RSSI=${entry.value.toStringAsFixed(1)} → ${dist.toStringAsFixed(2)}m",
         );
       }
 

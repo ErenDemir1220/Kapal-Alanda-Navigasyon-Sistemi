@@ -6,21 +6,21 @@ import 'package:flutter/foundation.dart';
 /// Offline-First mimarisi ile kurulmuştur. Eğer uzak sunucuya bağlanılamazsa
 /// sistem çökmek yerine cihaz içerisindeki lokal '.json' verilerine döner.
 class SyncService {
-  // TODO: GitHub reposu açıldığında gerçek URL'ler buraya yazılacak.
-  // Şu an repo henüz oluşturulmadığı için bu adresler çalışmaz, sistem otomatik olarak
-  // cihaz içindeki yerel JSON dosyalarına (Offline-First fallback) düşer.
-  static const String remoteZeminKatUrl =
-      'https://raw.githubusercontent.com/tubitak/maps/main/zemin_kat.json';
-  static const String remoteKat1Url =
-      'https://raw.githubusercontent.com/tubitak/maps/main/kat_1.json';
-  static const String remoteBaglantiUrl =
-      'https://raw.githubusercontent.com/tubitak/maps/main/merdiven_baglantilari.json';
+  // Remote synchronization is opt-in. Empty endpoints keep the portfolio demo
+  // deterministic and prevent requests to placeholder infrastructure.
+  static const String remoteZeminKatUrl = '';
+  static const String remoteKat1Url = '';
+  static const String remoteBaglantiUrl = '';
 
   /// Veri tabanından (Cloud) JSON dosyasını asenkron olarak çekmeyi dener.
   /// Eğer başarısız olursa null döner ve sistem Local (Cihaz İçi) kopyaya düşer.
   static Future<Map<String, dynamic>?> fetchCloudData(
     String endpointUrl,
   ) async {
+    if (endpointUrl.trim().isEmpty) {
+      return null;
+    }
+
     try {
       debugPrint(
         '☁️ [SyncService] Bulut veritabanına bağlanılıyor: $endpointUrl',

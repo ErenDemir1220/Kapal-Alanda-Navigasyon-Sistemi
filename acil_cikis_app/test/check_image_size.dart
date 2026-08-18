@@ -1,15 +1,18 @@
+// ignore_for_file: avoid_print
+
 import 'dart:io';
 import 'package:flutter/widgets.dart';
 
 void main() async {
+  final assetDirectory = Directory.current.uri.resolve('assets/images/');
   final files = [
-    'c:\\Users\\erend\\Tubitak Projesi\\acil_cikis_app\\assets\\images\\Kat Zemin.jpg',
-    'c:\\Users\\erend\\Tubitak Projesi\\acil_cikis_app\\assets\\images\\Kat 1 2 Foto.jpg',
+    File.fromUri(assetDirectory.resolve('Kat Zemin.jpg')),
+    File.fromUri(assetDirectory.resolve('Kat 1 2 Foto.jpg')),
   ];
 
-  for (final path in files) {
+  for (final file in files) {
+    final path = file.path;
     try {
-      final file = File(path);
       if (await file.exists()) {
         final bytes = await file.readAsBytes();
         final image = await decodeImageFromList(bytes);

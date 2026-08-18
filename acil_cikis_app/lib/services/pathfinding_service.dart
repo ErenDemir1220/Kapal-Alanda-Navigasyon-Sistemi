@@ -1,4 +1,3 @@
-import 'dart:math';
 import '../models/node.dart';
 import '../models/building.dart';
 import 'analytics_service.dart';
@@ -43,28 +42,25 @@ class RouteResult {
   }
 }
 
-/// Yol bulma servisi — Kat Bazlı Hiyerarşik Dijkstra
-///
-/// Her kat için ayrı Dijkstra çalıştırır:
-/// 1. Başlangıç katında → tüm merdiven ve çıkışlara en kısa yol
-/// 2. Her merdiven için → karşı kata geçiş → o katta en yakın çıkışa yol
-/// 3. Tüm seçenekler karşılaştırılır → global en kısa rota seçilir
+/// Tüm katları ve merdiven bağlantılarını tek graf üzerinde değerlendiren
+/// Dijkstra tabanlı yol bulma servisi.
 class PathfindingService {
   final Building building;
 
   PathfindingService(this.building);
 
-  /// Başlangıç noktasından en uygun çıkışa rota bul
-  /// Kullanıcının isteği: "Algoritma her kat için ayrı ayrı çalışıp...
-  /// hangi kata indiyse o noktadan başlaması gerekiyor."
-  /// Bu nedenle her adımda BULUNDUĞU KATTAKİ en yakın merdiven veya çıkışı hedefler.
+  /// Başlangıç noktasından tüm bina grafiğindeki en düşük maliyetli çıkışı bul.
+  ///
+  /// Merdiven bağlantıları normal kenarlar gibi değerlendirilir. Böylece yerel
+  /// olarak en yakın merdiveni seçmek yerine rota, kat geçiş maliyetleri dahil
+  /// olmak üzere uçtan uca karşılaştırılır.
   RouteResult findRouteToNearestExit(
     String startNodeId, {
     Set<String> hazardNodes = const {},
   }) {
     final sw = Stopwatch()..start();
-
     final startNode = building.getNode(startNodeId);
+
     if (startNode == null) {
       _logFailure(startNodeId, 0, 0, sw.elapsedMicroseconds);
       return RouteResult.error('Başlangıç noktası bulunamadı!');
@@ -83,173 +79,74 @@ class PathfindingService {
       );
     }
 
-    List<String> fullPathIds = [];
-    double totalDistance = 0;
-    String currentNodeId = startNodeId;
-    Set<int> visitedFloors = {};
+    final distances = <String, double>{startNodeId: 0};
+    final previous = <String, String>{};
+    final visited = <String>{};
+    final queue = _PriorityQueue<_QueueEntry>()
+      ..add(_QueueEntry(0, startNodeId));
+    var hazardsEncountered = 0;
+    String? nearestExitId;
 
-    // Metrik takibi
-    int totalNodesExpanded = 0;
-    int totalHazardsEncountered = 0;
+    while (!queue.isEmpty) {
+      final entry = queue.removeFirst();
+      final currentId = entry.nodeId;
+      if (!visited.add(currentId)) continue;
 
-    // Sonsuz döngü koruması
-    int safetyLimit = 0;
-
-    while (safetyLimit < 20) {
-      safetyLimit++;
-      final current = building.getNode(currentNodeId);
-      if (current == null) return RouteResult.error('Düğüm bulunamadı!');
-
-      int currentFloor = current.floor;
-      visitedFloors.add(currentFloor);
-
-      // Sadece bu kattaki hedeflere Heuristic A* Araması
-      final floorResult = _aStarOnFloor(
-        currentNodeId,
-        currentFloor,
-        hazardNodes,
-      );
-
-      totalNodesExpanded += floorResult.nodesExpanded;
-      totalHazardsEncountered += floorResult.hazardsEncountered;
-
-      double bestLocalDist = double.infinity;
-      String? bestTargetId;
-      bool targetIsExit = false;
-      String? nextFloorStartNodeId;
-
-      bool hasReachableExitOnFloor = false;
-
-      // 1. Bu kattaki çıkışları kontrol et
-      for (final exit in building.allExits.where(
-        (e) => e.floor == currentFloor,
-      )) {
-        final dist = floorResult.dist[exit.id];
-        if (dist != null) {
-          hasReachableExitOnFloor = true;
-          if (dist < bestLocalDist) {
-            bestLocalDist = dist;
-            bestTargetId = exit.id;
-            targetIsExit = true;
-            nextFloorStartNodeId = null;
-          }
-        }
-      }
-
-      // 2. Eğer çıkış ulaşılamıyorsa, merdivenlere yönel
-      if (!hasReachableExitOnFloor) {
-        for (final conn in building.stairConnections) {
-          String? localStair;
-          String? remoteStair;
-          int? remoteFloor;
-
-          if (conn.floor1 == currentFloor) {
-            localStair = conn.stair1Id;
-            remoteStair = conn.stair2Id;
-            remoteFloor = conn.floor2;
-          } else if (conn.floor2 == currentFloor) {
-            localStair = conn.stair2Id;
-            remoteStair = conn.stair1Id;
-            remoteFloor = conn.floor1;
-          }
-
-          if (localStair == null || remoteStair == null || remoteFloor == null)
-            continue;
-          if (visitedFloors.contains(remoteFloor)) continue;
-
-          // Sadece daha alt katlara inmeye öncelik ver (Acil durumda yukarı çıkılmaz, yeraltı hariç)
-          // Binanın yapısına göre: Eğer 0'dan büyük kattaysek sadece aşağı in.
-          if (currentFloor > 0 && remoteFloor > currentFloor) continue;
-          // Eğer 0'dan küçük kattaysek (bodrum), sadece yukarı çık.
-          if (currentFloor < 0 && remoteFloor < currentFloor) continue;
-
-          final dist = floorResult.dist[localStair];
-          if (dist != null && dist < bestLocalDist) {
-            bestLocalDist = dist;
-            bestTargetId = localStair;
-            targetIsExit = false;
-            nextFloorStartNodeId = remoteStair;
-          }
-        }
-      }
-
-      if (bestTargetId == null) {
-        sw.stop();
-        _logFailure(
-          startNodeId,
-          totalNodesExpanded,
-          totalHazardsEncountered,
-          sw.elapsedMicroseconds,
-        );
-        return RouteResult.error(
-          'Çıkışa veya başka bir kata giden yol bulunamadı!',
-        );
-      }
-
-      // Bulduğumuz hedefe giden yolu ekle
-      final pathIds = _reconstructFloorPath(
-        currentNodeId,
-        bestTargetId,
-        floorResult.prev,
-      );
-      if (pathIds == null) {
-        sw.stop();
-        _logFailure(
-          startNodeId,
-          totalNodesExpanded,
-          totalHazardsEncountered,
-          sw.elapsedMicroseconds,
-        );
-        return RouteResult.error('Yol oluşturulamadı!');
-      }
-
-      if (fullPathIds.isNotEmpty) {
-        // İlk eleman zaten önceki merdivenden eklendiği için atlıyoruz
-        fullPathIds.addAll(pathIds.skip(1));
-      } else {
-        fullPathIds.addAll(pathIds);
-      }
-
-      totalDistance += bestLocalDist;
-
-      if (targetIsExit) {
-        // Çıkışa ulaştık!
+      final current = building.getNode(currentId);
+      if (current?.isExit == true) {
+        nearestExitId = currentId;
         break;
-      } else {
-        // Merdiven hedefine ulaşıldı. Karşı kata geçiş yap.
-        const stairCost = 50.0;
-        totalDistance += stairCost;
+      }
 
-        // Karşı kattaki merdiveni listeye ekle
-        fullPathIds.add(nextFloorStartNodeId!);
-        currentNodeId = nextFloorStartNodeId;
+      for (final edge in building.getNeighborEdges(currentId)) {
+        if (hazardNodes.contains(edge.to)) {
+          hazardsEncountered++;
+          continue;
+        }
+
+        final candidate = distances[currentId]! + edge.distance;
+        if (candidate < (distances[edge.to] ?? double.infinity)) {
+          distances[edge.to] = candidate;
+          previous[edge.to] = currentId;
+          queue.add(_QueueEntry(candidate, edge.to));
+        }
       }
     }
 
-    if (safetyLimit >= 20) {
+    if (nearestExitId == null) {
       sw.stop();
       _logFailure(
         startNodeId,
-        totalNodesExpanded,
-        totalHazardsEncountered,
+        visited.length,
+        hazardsEncountered,
         sw.elapsedMicroseconds,
       );
-      return RouteResult.error(
-        'Fazla kat geçişi tespit edildi (Sonsuz Döngü?)',
+      return RouteResult.error('Güvenli bir çıkış rotası bulunamadı!');
+    }
+
+    final pathIds = _reconstructFloorPath(startNodeId, nearestExitId, previous);
+    if (pathIds == null) {
+      sw.stop();
+      _logFailure(
+        startNodeId,
+        visited.length,
+        hazardsEncountered,
+        sw.elapsedMicroseconds,
       );
+      return RouteResult.error('Yol oluşturulamadı!');
     }
 
     sw.stop();
-    final result = _buildResult(fullPathIds, totalDistance);
+    final totalDistance = distances[nearestExitId]!;
+    final result = _buildResult(pathIds, totalDistance);
 
-    // Başarılı Rota Loglaması
     AnalyticsService().logMetric(
       startNodeId: startNodeId,
       success: true,
       totalDistance: totalDistance,
-      nodesExpanded: totalNodesExpanded,
+      nodesExpanded: visited.length,
       executionTimeUs: sw.elapsedMicroseconds,
-      hazardsEncountered: totalHazardsEncountered,
+      hazardsEncountered: hazardsEncountered,
     );
 
     return result;
@@ -271,94 +168,7 @@ class PathfindingService {
     );
   }
 
-  /// Tek bir kat üzerinde A* Algoritması — sadece o kattaki node'lar üzerinde çalışır ve engelleri aşar
-  _FloorAStarResult _aStarOnFloor(
-    String startId,
-    int floor,
-    Set<String> hazardNodes,
-  ) {
-    int expandedCount = 0;
-    int hazardsCount = 0;
-
-    if (hazardNodes.contains(startId)) return _FloorAStarResult({}, {}, 0, 0);
-
-    final gScore = <String, double>{startId: 0};
-    final fScore = <String, double>{startId: 0};
-    final prev = <String, String>{};
-    final visited = <String>{};
-
-    // Sadece bu kattaki node'ların ID'leri
-    final floorNodeIds = building
-        .getNodesOnFloor(floor)
-        .map((n) => n.id)
-        .toSet();
-    if (!floorNodeIds.contains(startId)) {
-      return _FloorAStarResult(gScore, prev, expandedCount, hazardsCount);
-    }
-
-    // Heuristic (Sezgisel) Fonksiyon için potansiyel hedefler
-    final targets = building
-        .getNodesOnFloor(floor)
-        .where((n) => n.isExit || n.isStair)
-        .toList();
-
-    double heuristic(String nodeId) {
-      final node = building.getNode(nodeId);
-      if (node == null || targets.isEmpty) return 0;
-      double minH = double.infinity;
-      for (final t in targets) {
-        final dx = node.x - t.x;
-        final dy = node.y - t.y;
-        final distSq = dx * dx + dy * dy;
-        if (distSq < minH) minH = distSq;
-      }
-      return sqrt(minH); // Öklid Uzaklığı
-    }
-
-    final pq = _PriorityQueue<_AStarEntry>();
-    gScore[startId] = 0;
-    fScore[startId] = heuristic(startId);
-    pq.add(_AStarEntry(fScore[startId]!, startId));
-
-    while (!pq.isEmpty) {
-      final entry = pq.removeFirst();
-      final currentId = entry.nodeId;
-
-      if (visited.contains(currentId)) continue;
-      visited.add(currentId);
-      expandedCount++;
-
-      // Sadece AYNI KATTAKİ komşuları değerlendir (merdiven bağlantılarını atla)
-      for (final edge in building.getNeighborEdges(currentId)) {
-        // Merdiven bağlantılarını (katlar arası) atla
-        if (edge.isStairConnection) continue;
-        // Farklı kattaki node'ları atla
-        if (!floorNodeIds.contains(edge.to)) continue;
-        // DİNAMİK ENGEL: Eğer hedef node bir yangın/göçük alanındaysa PAS GEÇ (Cost = Infinity)
-        if (hazardNodes.contains(edge.to)) {
-          hazardsCount++;
-          continue;
-        }
-
-        final tentative_gScore =
-            (gScore[currentId] ?? double.infinity) + edge.distance;
-
-        if (tentative_gScore < (gScore[edge.to] ?? double.infinity)) {
-          prev[edge.to] = currentId;
-          gScore[edge.to] = tentative_gScore;
-          fScore[edge.to] = tentative_gScore + heuristic(edge.to);
-
-          if (!visited.contains(edge.to)) {
-            pq.add(_AStarEntry(fScore[edge.to]!, edge.to));
-          }
-        }
-      }
-    }
-
-    return _FloorAStarResult(gScore, prev, expandedCount, hazardsCount);
-  }
-
-  /// Dijkstra sonucundan rotayı geri izle (tek kat)
+  /// Dijkstra sonucundan rotayı geri izle.
   List<String>? _reconstructFloorPath(
     String startId,
     String goalId,
@@ -430,29 +240,14 @@ class PathfindingService {
   }
 }
 
-/// Tek kat A* sonucu
-class _FloorAStarResult {
-  final Map<String, double>
-  dist; // gScore tutuyoruz aslında hedefi kontrol etmek için
-  final Map<String, String> prev;
-  final int nodesExpanded;
-  final int hazardsEncountered;
-  const _FloorAStarResult(
-    this.dist,
-    this.prev,
-    this.nodesExpanded,
-    this.hazardsEncountered,
-  );
-}
-
-/// A* için priority queue girdisi
-class _AStarEntry implements Comparable<_AStarEntry> {
-  final double fScore;
+/// Dijkstra öncelik kuyruğu girdisi.
+class _QueueEntry implements Comparable<_QueueEntry> {
+  final double distance;
   final String nodeId;
-  const _AStarEntry(this.fScore, this.nodeId);
+  const _QueueEntry(this.distance, this.nodeId);
 
   @override
-  int compareTo(_AStarEntry other) => fScore.compareTo(other.fScore);
+  int compareTo(_QueueEntry other) => distance.compareTo(other.distance);
 }
 
 /// Basit binary heap tabanlı Priority Queue

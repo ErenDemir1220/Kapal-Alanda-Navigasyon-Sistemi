@@ -1,4 +1,4 @@
-package com.biruni.acil_cikis_app
+package com.erendemir.acil_cikis_app
 
 import io.flutter.embedding.android.FlutterActivity
 

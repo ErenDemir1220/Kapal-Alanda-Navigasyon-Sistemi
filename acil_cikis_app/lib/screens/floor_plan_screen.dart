@@ -33,7 +33,7 @@ class _FloorPlanScreenState extends State<FloorPlanScreen> {
   final TransformationController _transformController =
       TransformationController();
   Size? _lastCanvasSize;
-  Set<String> _hazardNodes = {}; // Tutulacak yangın/göçük düğümleri
+  final Set<String> _hazardNodes = {}; // Tutulacak yangın/göçük düğümleri
 
   List<int> get _floorNumbers {
     final floors = widget.building.floors.keys.toList()..sort();
@@ -218,6 +218,7 @@ class _FloorPlanScreenState extends State<FloorPlanScreen> {
     final locatedNode = _useHardwareBLE
         ? await _positioningService.calculateRealLocation(_currentFloor)
         : _positioningService.simulateLocationCalculation(_currentFloor);
+    if (!mounted) return;
 
     if (locatedNode != null) {
       setState(() {
@@ -289,8 +290,8 @@ class _FloorPlanScreenState extends State<FloorPlanScreen> {
 
     setState(() {
       _transformController.value = Matrix4.identity()
-        ..translate(dx, dy)
-        ..scale(targetScale);
+        ..translateByDouble(dx, dy, 0, 1)
+        ..scaleByDouble(targetScale, targetScale, targetScale, 1);
     });
   }
 
@@ -303,7 +304,7 @@ class _FloorPlanScreenState extends State<FloorPlanScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         title: const Text(
-          '🏢 Biruni Üniversitesi',
+          '🏢 Demo Building',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -498,6 +499,10 @@ class _FloorPlanScreenState extends State<FloorPlanScreen> {
 
   // ─── FLOOR PLAN CANVAS ───────────────────────────────────────
   Widget _buildFloorPlanCanvas() {
+    if (_isLoadingImage) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
     final floorData = _currentFloorData;
     if (floorData == null) {
       return const Center(

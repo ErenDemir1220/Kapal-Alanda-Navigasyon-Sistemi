@@ -1,3 +1,5 @@
+// ignore_for_file: avoid_print
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:acil_cikis_app/models/node.dart';
 import 'package:acil_cikis_app/models/edge.dart';

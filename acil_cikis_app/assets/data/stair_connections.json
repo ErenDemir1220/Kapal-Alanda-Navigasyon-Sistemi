@@ -1,0 +1,22 @@
+{
+  "version": "2.0",
+  "building": "Demo Bina",
+  "stairConnections": [
+    {
+      "stair1Id": "stair_0_1",
+      "stair1Name": "Kuzey Merdiveni (Zemin)",
+      "floor1": 0,
+      "stair2Id": "stair_1_1",
+      "stair2Name": "Kuzey Merdiveni (1. Kat)",
+      "floor2": 1
+    },
+    {
+      "stair1Id": "stair_0_2",
+      "stair1Name": "Güney Merdiveni (Zemin)",
+      "floor1": 0,
+      "stair2Id": "stair_1_2",
+      "stair2Name": "Güney Merdiveni (1. Kat)",
+      "floor2": 1
+    }
+  ]
+}
